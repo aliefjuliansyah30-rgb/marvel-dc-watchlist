@@ -1726,11 +1726,14 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
 .poster-toolbar .lk{border:1px solid var(--line);border-radius:9px;padding:7px 10px;text-decoration:none;background:var(--surface);cursor:pointer}
 .poster-toolbar .lk[aria-pressed="true"]{border-color:var(--gold-line);color:var(--gold-text);background:var(--gold-soft)}
 .poster-toolbar .poster-help{font:500 10px/1.45 var(--mono);color:var(--muted);flex-basis:100%}
+.poster-frame + .stub{display:none!important}
 .poster-frame{position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(0,0,0,.2));border:1px solid var(--line);border-radius:10px;aspect-ratio:2/3;isolation:isolate}
 .poster-frame img{display:block;width:100%;height:100%;object-fit:cover}
+.poster-year{position:absolute;z-index:3;top:7px;left:7px;padding:4px 7px;border:1px solid rgba(255,255,255,.28);border-radius:6px;background:rgba(8,11,18,.82);color:#fff;font:700 10px/1 var(--mono);letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
 .poster-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;text-align:center;color:var(--muted);font:600 10px/1.35 var(--mono);background:radial-gradient(circle at 50% 30%,rgba(var(--crgb),.18),transparent 70%)}
 .poster-fallback b{font:700 12px/1.25 var(--body);color:var(--fg)}
 .poster-frame.has-poster .poster-fallback{display:none}
+.poster-manual-btn[hidden]{display:none!important}
 .poster-manual-btn{position:absolute;z-index:4;left:6px;right:6px;bottom:6px;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:6px 5px;background:rgba(12,16,24,.86);color:#fff;font:600 10px/1.2 var(--body);cursor:pointer;opacity:.9}
 .poster-frame.has-poster .poster-manual-btn{opacity:0;pointer-events:none}
 .poster-frame:hover .poster-manual-btn,.poster-frame:focus-within .poster-manual-btn{opacity:1;pointer-events:auto}
@@ -2127,6 +2130,9 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
 (function(){
 'use strict';
 const STORE='marvel_dc_watchlist_v1';
+const ADMIN_EMAIL='aliefjuliansyah30@gmail.com';
+const isAdmin=()=>!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;
+const sharedPosterKey=(title,year)=>'mdw_shared_poster|'+clean(title)+'|'+year;
 const THEME_KEY='mdw_theme_v1';
 const root=document.documentElement;
 const $=s=>document.querySelector(s);
@@ -2274,7 +2280,8 @@ function tk(r){
 }
 function renderList(){
   const v=visible().sort((a,b)=>{
-    const d=(a.y-b.y)*st.dir;
+    const ay=Number(a.y)||0,by=Number(b.y)||0;
+    const d=(ay-by)*st.dir;
     return d!==0?d:a.t.localeCompare(b.t);
   });
   const total=R.filter(r=>st.u==='all'||r.u===st.u).length;
@@ -2937,6 +2944,8 @@ function saveManualPosters(posters){
   });
 }
 function updateAccountUI(){
+  document.documentElement.classList.toggle('mdw-admin',isAdmin());
+  window.dispatchEvent(new Event('mdw-account-updated'));
   $('ca-logged-out').hidden=!!user;
   $('ca-logged-in').hidden=!user;
   $('ca-open').textContent=user?'☁ '+(user.email||'Akun'):'☁ Login / Daftar';
@@ -2946,7 +2955,6 @@ async function syncToCloud(){
   if(!client||!user||suppress)return;
   const progress=localProgress();
   // Keep manual poster images in the same per-user cloud record as watchlist progress.
-  progress.__mdw_manual_posters=localManualPosters();
   const {error}=await client.from('watchlist_progress').upsert({
     user_id:user.id,progress,updated_at:new Date().toISOString()
   },{onConflict:'user_id'});
@@ -2966,26 +2974,23 @@ async function loadAccountProgress(){
   if(error){say('Gagal mengambil progres: '+error.message);return}
   if(data&&data.progress&&typeof data.progress==='object'){
     const remoteProgress={...data.progress};
-    const remotePosters=remoteProgress.__mdw_manual_posters||{};
     delete remoteProgress.__mdw_manual_posters;
     const remoteJSON=JSON.stringify(remoteProgress);
     const localJSON=JSON.stringify(localProgress());
-    const localPosters=localManualPosters();
-    const postersDiffer=JSON.stringify(remotePosters)!==JSON.stringify(localPosters);
-    if(remoteJSON!==localJSON||postersDiffer){
+    if(remoteJSON!==localJSON){
       suppress=true;
-      try{
-        if(remoteJSON!==localJSON)localStorage.setItem(STORE,remoteJSON);
-        saveManualPosters(remotePosters);
-      }finally{suppress=false}
-      say('Progres dan poster akun berhasil dimuat. Memuat ulang watchlist…');
-      location.reload();
-    }else{
-      say('Progres dan poster akun sudah tersinkron.');
-    }
-  }else{
-    await syncToCloud();
-  }
+      try{localStorage.setItem(STORE,remoteJSON)}finally{suppress=false}
+      say('Progres akun berhasil dimuat.');
+      if(typeof renderList==='function')renderList();
+    }else say('Progres akun sudah tersinkron.');
+  }else await syncToCloud();
+}
+async function loadSharedPosters(){
+  if(!client)return;
+  const {data,error}=await client.from('shared_posters').select('poster_key,image_data');
+  if(error){say('Poster bersama belum dapat dimuat. Pastikan tabel shared_posters sudah dibuat di Supabase.');return}
+  (data||[]).forEach(row=>{if(row.poster_key&&row.image_data){try{localStorage.setItem(row.poster_key,row.image_data)}catch(e){}}});
+  window.dispatchEvent(new Event('mdw-shared-posters-loaded'));
 }
 async function init(){
   try{
@@ -2994,6 +2999,7 @@ async function init(){
     tag.onload=async()=>{
       try{
         client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+        await loadSharedPosters();
         const {data}=await client.auth.getSession();
         if(data.session){
           user=data.session.user;updateAccountUI();
@@ -3002,7 +3008,7 @@ async function init(){
         client.auth.onAuthStateChange(async(event,session)=>{
           if(event==='SIGNED_OUT'){user=null;updateAccountUI();say('Logout berhasil.');return}
           if(session&&(!user||user.id!==session.user.id)){
-            user=session.user;updateAccountUI();await loadAccountProgress();
+            user=session.user;updateAccountUI();await loadAccountProgress();await loadSharedPosters();
           }
         });
       }catch(e){say('Tidak dapat menghubungkan layanan akun. Periksa konfigurasi.')}
@@ -3108,7 +3114,7 @@ function addFrame(card){
   const title=card.querySelector('.ttl')?.textContent?.trim()||'Poster';
   const frame=document.createElement('div');
   frame.className='poster-frame';
-  frame.innerHTML='<div class="poster-fallback"><b></b><span>Poster belum tersedia</span></div><button type="button" class="poster-manual-btn">＋ Tambah poster sendiri</button><input class="poster-file-input" type="file" accept="image/*">';
+  frame.innerHTML='<div class="poster-fallback"><b></b><span>Poster belum tersedia</span></div><span class="poster-year"></span><button type="button" class="poster-manual-btn"'+(isAdmin()?'':' hidden')+'>＋ Tambah poster sendiri</button><input class="poster-file-input" type="file" accept="image/*">';
   frame.querySelector('b').textContent=title;
   const stub=card.querySelector('.stub');
   card.insertBefore(frame,stub||card.firstChild);
@@ -3125,9 +3131,10 @@ function cards(){
     frame.dataset.posterKey=key;
     frame.dataset.title=title;
     frame.dataset.year=year;
+    frame.querySelector('.poster-year').textContent=year?'RILIS '+year:'TAHUN —';
     frame.dataset.lang=lang;
     frame.dataset.media=format==='Serial'?'tv':'movie';
-    const manualKey='mdw_manual_poster|'+clean(title)+'|'+year;
+    const manualKey='mdw_shared_poster|'+clean(title)+'|'+year;
     frame.dataset.manualKey=manualKey;
     let manualPoster=null;try{manualPoster=localStorage.getItem(manualKey)}catch(e){}
     if(manualPoster){showPoster(frame,manualPoster);frame.dataset.loaded='1'}
@@ -3302,12 +3309,14 @@ async function lookup(frame){
 list.addEventListener('click',e=>{
   const btn=e.target.closest('.poster-manual-btn');
   if(!btn)return;
+  if(!isAdmin()){help.textContent='Hanya admin yang dapat mengubah poster.';return}
   const frame=btn.closest('.poster-frame');
   frame?.querySelector('.poster-file-input')?.click();
 });
 list.addEventListener('change',e=>{
   const input=e.target.closest('.poster-file-input');
   if(!input||!input.files?.[0])return;
+  if(!isAdmin()){help.textContent='Login sebagai admin untuk mengubah poster.';input.value='';return}
   const file=input.files[0],frame=input.closest('.poster-frame');
   if(!file.type.startsWith('image/')){help.textContent='Pilih file gambar (JPG, PNG, atau WebP).';return}
   const reader=new FileReader();
@@ -3319,14 +3328,15 @@ list.addEventListener('change',e=>{
       canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
       const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
       const data=canvas.toDataURL('image/jpeg',0.78);
-      try{
-        localStorage.setItem(frame.dataset.manualKey,data);
-        showPoster(frame,data);
-        frame.dataset.loaded='1';
-        help.textContent='Poster manual tersimpan. Jika login, poster akan ikut disinkronkan ke akun cloud.';
-      }catch(err){
-        help.textContent='Penyimpanan browser penuh. Coba gambar dengan ukuran lebih kecil.';
-      }
+      (async()=>{
+        if(!client||!user||!isAdmin()){help.textContent='Login sebagai admin terlebih dahulu.';return}
+        help.textContent='Mengunggah poster ke cloud…';
+        const {error}=await client.from('shared_posters').upsert({poster_key:frame.dataset.manualKey,image_data:data,updated_at:new Date().toISOString()},{onConflict:'poster_key'});
+        if(error){help.textContent='Gagal menyimpan poster: '+error.message;return}
+        try{localStorage.setItem(frame.dataset.manualKey,data)}catch(e){}
+        showPoster(frame,data);frame.dataset.loaded='1';
+        help.textContent='Poster berhasil disimpan dan dibagikan ke semua pengunjung.';
+      })();
     };
     img.onerror=()=>{help.textContent='Gambar tidak bisa dibaca.'};
     img.src=reader.result;
@@ -3339,6 +3349,8 @@ $('poster-list-btn').addEventListener('click',()=>setView('list'));
 $('poster-lang-en').addEventListener('click',()=>setLang('en'));
 $('poster-lang-id').addEventListener('click',()=>setLang('id'));
 window.addEventListener('mdw-language-change',e=>setLang(e.detail?.lang||'en'));
+window.addEventListener('mdw-account-updated',()=>cards());
+window.addEventListener('mdw-shared-posters-loaded',()=>cards());
 setView(view);setLang(lang);cards();
 const mo=new MutationObserver(()=>cards());
 mo.observe(list,{childList:true,subtree:true});
