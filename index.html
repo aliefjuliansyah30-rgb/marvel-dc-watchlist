@@ -4898,7 +4898,15 @@ const STORE='marvel_dc_watchlist_v1';
 const $=id=>document.getElementById(id);
 const wrap=$('cloud-auth'), status=$('ca-status');
 let client=null,user=null,suppress=false,syncTimer=null;
+let loadingUserId=null, authListener=null, accountRequestId=0;
 const say=t=>{status.textContent=t};
+const withTimeout=(promise,ms,label)=>{
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' melebihi '+Math.round(ms/1000)+' detik.')),ms)})
+  ]).finally(()=>clearTimeout(timer));
+};
 $('ca-open').addEventListener('click',()=>wrap.classList.toggle('open'));
 document.addEventListener('click',e=>{if(!wrap.contains(e.target))wrap.classList.remove('open')});
 
@@ -4917,14 +4925,26 @@ function updateAccountUI(){
   $('ca-user-email').textContent=user?.email||'';
 }
 async function syncToCloud(){
-  if(!client||!user||suppress)return;
+  if(!client||!user||suppress)return false;
+  const accountId=user.id;
   const progress={...localProgress(),__features:localFeatureData()};
-  const {error}=await client.from('watchlist_progress').upsert({
-    user_id:user.id,progress,updated_at:new Date().toISOString()
-  },{onConflict:'user_id'});
-  if(error){say('Gagal menyimpan ke cloud: '+error.message);return false}
-  say('Tersinkron · progres aman di akun ini.');
-  return true;
+  try{
+    const result=await withTimeout(
+      client.from('watchlist_progress').upsert({
+        user_id:accountId,progress,updated_at:new Date().toISOString()
+      },{onConflict:'user_id'}),
+      10000,
+      'Penyimpanan cloud'
+    );
+    if(user?.id!==accountId)return false;
+    if(result.error){say('Gagal menyimpan ke cloud: '+result.error.message);return false}
+    say('Tersinkron · progres aman di akun ini.');
+    return true;
+  }catch(error){
+    if(user?.id===accountId)say('Cloud terlalu lama merespons. Progres lokal tetap aman; coba sinkronkan lagi.');
+    console.warn('Cloud save:',error);
+    return false;
+  }
 }
 function scheduleSync(){
   if(!user||suppress)return;
@@ -4932,78 +4952,127 @@ function scheduleSync(){
   syncTimer=setTimeout(syncToCloud,650);
 }
 async function loadAccountProgress(){
+  if(!client||!user)return;
+  const accountId=user.id;
+  if(loadingUserId===accountId)return;
+  loadingUserId=accountId;
+  const requestId=++accountRequestId;
   say('Mengambil progres akun…');
-  const {data,error}=await client.from('watchlist_progress')
-    .select('progress').eq('user_id',user.id).maybeSingle();
-  if(error){say('Gagal mengambil progres: '+error.message);return}
-  if(data&&data.progress&&typeof data.progress==='object'){
-    const remote={...data.progress};
-    const remoteFeatures=remote.__features||null;
-    delete remote.__features;
-    const remoteJSON=JSON.stringify(remote);
-    const localJSON=JSON.stringify(localProgress());
-    const localFeatures=JSON.stringify(localFeatureData());
-    const remoteFeaturesJSON=JSON.stringify(remoteFeatures||{});
-    const featuresDiffer=remoteFeaturesJSON!==localFeatures;
-    if(remoteJSON!==localJSON||featuresDiffer){
-      suppress=true;
-      try{
-        localStorage.setItem(STORE,remoteJSON);
-        if(remoteFeatures)localStorage.setItem('mdw_feature_data_v1',remoteFeaturesJSON);
-      }finally{suppress=false}
-      /* Apply cloud state in-place. Never reload the page during synchronization. */
-      saved={...remote};
-      if(remoteFeatures){
-        featureData={...featureData,...remoteFeatures};
-      }
-      try{
-        renderList();
-        stats();
-        const activeFeature=document.querySelector('[data-feature][aria-selected="true"]');
-        if(activeFeature)renderFeature(activeFeature.dataset.feature);
-      }catch(renderError){
-        console.warn('Cloud state applied; a view refresh was skipped:',renderError);
-      }
-      say('Progres dan data personal berhasil dimuat dari cloud tanpa memuat ulang halaman.');
-    }else{
-      say('Watchlist, favorit, rating, review, dan riwayat sudah tersinkron.');
+  try{
+    const result=await withTimeout(
+      client.from('watchlist_progress')
+        .select('progress').eq('user_id',accountId).maybeSingle(),
+      10000,
+      'Pengambilan progres'
+    );
+    if(requestId!==accountRequestId||user?.id!==accountId)return;
+    const {data,error}=result;
+    if(error){
+      say('Gagal mengambil progres: '+error.message+' · Data lokal tidak diubah.');
+      return;
     }
-  }else{
-    await syncToCloud();
+    if(data&&data.progress&&typeof data.progress==='object'){
+      const remote={...data.progress};
+      const remoteFeatures=remote.__features||null;
+      delete remote.__features;
+      const remoteJSON=JSON.stringify(remote);
+      const localJSON=JSON.stringify(localProgress());
+      const localFeatures=JSON.stringify(localFeatureData());
+      const remoteFeaturesJSON=JSON.stringify(remoteFeatures||{});
+      const featuresDiffer=remoteFeaturesJSON!==localFeatures;
+      if(remoteJSON!==localJSON||featuresDiffer){
+        suppress=true;
+        try{
+          localStorage.setItem(STORE,remoteJSON);
+          if(remoteFeatures)localStorage.setItem('mdw_feature_data_v1',remoteFeaturesJSON);
+        }finally{suppress=false}
+        if(requestId!==accountRequestId||user?.id!==accountId)return;
+        saved={...remote};
+        if(remoteFeatures)featureData={...featureData,...remoteFeatures};
+        try{
+          renderList();
+          stats();
+          const activeFeature=document.querySelector('[data-feature][aria-selected="true"]');
+          if(activeFeature)renderFeature(activeFeature.dataset.feature);
+        }catch(renderError){
+          console.warn('Cloud state applied; a view refresh was skipped:',renderError);
+        }
+        say('Progres dan data personal berhasil dimuat dari cloud tanpa memuat ulang halaman.');
+      }else{
+        say('Watchlist, favorit, rating, review, dan riwayat sudah tersinkron.');
+      }
+    }else{
+      await syncToCloud();
+    }
+  }catch(error){
+    if(requestId===accountRequestId&&user?.id===accountId){
+      say('Pengambilan progres timeout/gagal. Data lokal tetap aman; coba buka kembali panel akun atau login ulang.');
+    }
+    console.warn('Cloud load:',error);
+  }finally{
+    if(loadingUserId===accountId)loadingUserId=null;
   }
 }
 async function init(){
   try{
     const tag=document.createElement('script');
     tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-    tag.onload=async()=>{
-      try{
-        client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-        const {data}=await client.auth.getSession();
-        if(data.session){
-          user=data.session.user;updateAccountUI();
-          await loadAccountProgress();
-        }else say('Belum login · progres tersimpan di browser ini.');
-        client.auth.onAuthStateChange(async(event,session)=>{
-          if(event==='SIGNED_OUT'){user=null;updateAccountUI();say('Logout berhasil.');return}
-          if(session&&(!user||user.id!==session.user.id)){
-            user=session.user;updateAccountUI();await loadAccountProgress();
-          }
-        });
-      }catch(e){say('Tidak dapat menghubungkan layanan akun. Periksa konfigurasi.')}
-    };
-    tag.onerror=()=>say('Library login gagal dimuat. Periksa koneksi internet.');
+    const libraryReady=new Promise((resolve,reject)=>{
+      tag.onload=resolve;
+      tag.onerror=()=>reject(new Error('Library login gagal dimuat. Periksa koneksi internet.'));
+    });
     document.head.appendChild(tag);
-  }catch(e){say('Inisialisasi login gagal.')}
+    await withTimeout(libraryReady,12000,'Memuat layanan akun');
+    if(!window.supabase?.createClient)throw new Error('Library akun tidak tersedia.');
+    client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    if(!authListener){
+      const listener=client.auth.onAuthStateChange((event,session)=>{
+        if(event==='SIGNED_OUT'){
+          accountRequestId++;
+          loadingUserId=null;
+          user=null;
+          updateAccountUI();
+          say('Logout berhasil.');
+          return;
+        }
+        if(session&&(!user||user.id!==session.user.id)){
+          user=session.user;
+          updateAccountUI();
+          // Defer network work outside the auth callback to avoid blocking auth.
+          setTimeout(()=>loadAccountProgress(),0);
+        }
+      });
+      authListener=listener.data?.subscription||null;
+    }
+    const sessionResult=await withTimeout(client.auth.getSession(),10000,'Memeriksa sesi login');
+    const session=sessionResult.data?.session;
+    if(session){
+      user=session.user;
+      updateAccountUI();
+      await loadAccountProgress();
+    }else{
+      user=null;
+      updateAccountUI();
+      say('Belum login · progres tersimpan di browser ini.');
+    }
+  }catch(e){
+    say((e.message||'Tidak dapat menghubungkan layanan akun.')+' Progres lokal tetap tersedia.');
+    console.warn('Cloud account initialization:',e);
+  }
 }
 $('ca-login').addEventListener('click',async()=>{
   const email=$('ca-email').value.trim(),password=$('ca-password').value;
   if(!email||!password){say('Isi email dan password terlebih dahulu.');return}
   if(!client){say('Layanan akun sedang dimuat. Coba lagi sebentar.');return}
+  const button=$('ca-login');
+  button.disabled=true;
   say('Sedang login…');
-  const {data,error}=await client.auth.signInWithPassword({email,password});
-  if(error){say('Login gagal: '+error.message);return}
-  // Auth state listener handles account activation and cloud loading.
+  try{
+    const {error}=await withTimeout(client.auth.signInWithPassword({email,password}),12000,'Login');
+    if(error){say('Login gagal: '+error.message);return}
+    // Auth state listener handles account activation and cloud loading.
+  }catch(e){say('Login belum selesai. Periksa koneksi lalu coba lagi.')}
+  finally{button.disabled=false}
 });
 $('ca-signup').addEventListener('click',async()=>{
   const email=$('ca-email').value.trim(),password=$('ca-password').value;
