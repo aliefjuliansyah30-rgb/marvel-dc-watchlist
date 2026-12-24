@@ -1433,6 +1433,11 @@ h1 .x{
 .detail-panel{margin-top:12px}
 .detail-panel h3{font:400 25px var(--display);letter-spacing:.05em;margin:0 0 9px}
 .detail-panel p{margin:0;color:var(--muted);line-height:1.75}
+.detail-poster-row{display:flex;align-items:flex-start;gap:14px}
+.detail-poster{width:92px;height:138px;flex:0 0 92px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);box-shadow:var(--card-shadow)}
+.detail-poster-copy{min-width:0;flex:1}
+.detail-lang{font:700 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 5px}
+.detail-syn-block+.detail-syn-block{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
 .detail-cast{display:flex;flex-wrap:wrap;gap:7px}
 .detail-cast span{padding:7px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12px}
 .detail-loading{color:var(--muted);font-size:13px}
@@ -2342,25 +2347,26 @@ async function showDetail(r){
   const uni=r.u==='m'?'MARVEL':'DC';
   const seasonMatch=r.t.match(/\s*[—–-]\s*Season\s+(\d+)$/i);
   const baseTitle=r.t.replace(/\s*[—–-]\s*Season\s+\d+$/i,'').trim();
-  content.innerHTML='<button class="detail-back" type="button" data-act="detail-back">← Kembali ke watchlist</button><div class="detail-kicker">'+uni+' UNIVERSE · '+esc(r.f)+'</div><h1 class="detail-title">'+esc(r.t)+'</h1><div class="detail-meta"><div><small>Tanggal rilis</small><strong>'+esc(r.d||'Belum tersedia')+'</strong></div><div><small>Durasi</small><strong>'+esc(r.r||'Belum tersedia')+'</strong></div><div><small>Kontinuitas</small><strong>'+esc(r.k)+'</strong></div></div><section class="detail-panel"><h3>Sinopsis / Plot overview</h3><p class="detail-loading" id="detail-synopsis">Mencari ringkasan dari sumber referensi…</p></section><section class="detail-panel"><h3>Aktor & Aktris / Cast</h3><div class="detail-cast" id="detail-cast"><span class="detail-loading">Memuat daftar pemeran…</span></div><p class="detail-loading" id="detail-cast-note" style="margin-top:9px">Pemeran utama yang tercantum pada sumber referensi; susunan dapat berbeda antar-musim.</p></section><section class="detail-panel"><h3>Informasi watchlist</h3><p>'+esc(r.c)+' · '+esc(r.f)+' · '+esc(r.s)+'</p></section><section class="detail-panel"><h3>Sumber & referensi</h3><p id="detail-source" class="detail-loading">Sumber akan ditampilkan setelah data ditemukan. Tanggal dan durasi mengikuti data katalog watchlist.</p></section>';
-  const cacheKey='mdw_detail_v2_'+r.i;
+  content.innerHTML='<button class="detail-back" type="button" data-act="detail-back">← Kembali ke watchlist</button><div class="detail-kicker">'+uni+' UNIVERSE · '+esc(r.f)+'</div><h1 class="detail-title">'+esc(r.t)+'</h1><div class="detail-meta"><div><small>Tanggal rilis</small><strong>'+esc(r.d||'Belum tersedia')+'</strong></div><div><small>Durasi</small><strong>'+esc(r.r||'Belum tersedia')+'</strong></div><div><small>Kontinuitas</small><strong>'+esc(r.k)+'</strong></div></div><section class="detail-panel"><h3>Sinopsis / Synopsis</h3><div class="detail-syn-block"><div class="detail-lang">Bahasa Indonesia</div><p class="detail-loading" id="detail-synopsis-id">Mencari sinopsis…</p></div><div class="detail-syn-block"><div class="detail-lang">English</div><p class="detail-loading" id="detail-synopsis-en">Finding synopsis…</p></div></section><section class="detail-panel"><h3>Aktor & Aktris / Cast</h3><div class="detail-cast" id="detail-cast"><span class="detail-loading">Memuat daftar pemeran…</span></div><p class="detail-loading" id="detail-cast-note" style="margin-top:9px">Pemeran utama yang tercantum pada sumber referensi; susunan dapat berbeda antar-musim.</p></section><section class="detail-panel"><h3>Informasi watchlist</h3><div class="detail-poster-row"><img class="detail-poster" id="detail-poster" alt="Poster '+esc(r.t)+'" hidden><div class="detail-poster-copy"><p>'+esc(r.c)+' · '+esc(r.f)+' · '+esc(r.s)+'</p><p class="detail-loading" id="detail-poster-note" style="margin-top:8px">Poster referensi akan ditampilkan jika tersedia.</p></div></div></section><section class="detail-panel"><h3>Sumber & referensi</h3><p id="detail-source" class="detail-loading">Sumber akan ditampilkan setelah data ditemukan. Tanggal dan durasi mengikuti data katalog watchlist.</p></section>';
+  const cacheKey='mdw_detail_v3_'+r.i;
   let cached=null;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch(e){}
   const renderData=(data)=>{
-    const syn=$('#detail-synopsis'),cast=$('#detail-cast'),source=$('#detail-source');
-    if(syn)syn.textContent=data.synopsis||'Sinopsis belum ditemukan pada sumber yang tersedia.';
+    const synId=$('#detail-synopsis-id'),synEn=$('#detail-synopsis-en'),cast=$('#detail-cast'),source=$('#detail-source');
+    if(synId)synId.textContent=data.synopsisId||'Sinopsis bahasa Indonesia belum ditemukan pada sumber yang tersedia.';
+    if(synEn)synEn.textContent=data.synopsisEn||'English synopsis could not be found in the available references.';
     if(cast)cast.innerHTML=(data.cast&&data.cast.length)?data.cast.slice(0,16).map(n=>'<span>'+esc(n)+'</span>').join(''):'<span class="detail-loading">Daftar pemeran belum ditemukan pada sumber yang tersedia.</span>';
+    const poster=$('#detail-poster'),posterNote=$('#detail-poster-note');
+    if(poster&&data.poster){poster.src=data.poster;poster.hidden=false;if(posterNote)posterNote.textContent='Poster referensi';}
     if(source){
       source.innerHTML='';
       if(data.sourceUrl){const a=document.createElement('a');a.className='pl';a.href=data.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Buka sumber referensi: '+(data.sourceTitle||'Wikipedia')+' ↗';source.appendChild(a)}
       const note=document.createElement('p');note.style.marginTop='8px';note.textContent='Ringkasan dan pemeran dirujuk dari halaman ensiklopedia terkait. Periksa sumber primer studio untuk konfirmasi akhir.';source.appendChild(note);
     }
   };
-  if(cached&&cached.synopsis){renderData(cached);return}
+  if(cached&&(cached.synopsisId||cached.synopsisEn)){renderData(cached);return}
   const queries=[baseTitle+' '+r.y,baseTitle];
-  const languages=['en','id'];
-  let result=null;
-  for(const lang of languages){
+  const fetchLanguage=async(lang)=>{
     for(const q of queries){
       try{
         const searchUrl='https://'+lang+'.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=6';
@@ -2384,7 +2390,7 @@ async function showDetail(r){
             const doc=new DOMParser().parseFromString(raw,'text/html');
             doc.querySelectorAll('.infobox tr, table.infobox tr').forEach(tr=>{
               const th=(tr.querySelector('th')?.textContent||'').trim().toLowerCase();
-              if(/starring|cast|main cast| pemeran|dibintangi|pemeran utama/.test(th)){
+              if(/starring|cast|main cast|pemeran|dibintangi/.test(th)){
                 const td=tr.querySelector('td');if(td){
                   const names=Array.from(td.querySelectorAll('a')).map(a=>a.textContent.trim()).filter(n=>n&&!/\[|edit|citation needed/i.test(n));
                   cast.push(...names);
@@ -2394,13 +2400,25 @@ async function showDetail(r){
             });
           }
         }
-        result={synopsis:sum.extract||'',cast:[...new Set(cast)].slice(0,16),sourceUrl:sum.content_urls?.desktop?.page||('https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(title)),sourceTitle:title};
-        if(result.synopsis||result.cast.length)break;
+        return {synopsis:sum.extract||'',cast:[...new Set(cast)].slice(0,16),poster:sum.thumbnail?.source||'',sourceUrl:sum.content_urls?.desktop?.page||('https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(title)),sourceTitle:title};
       }catch(e){}
     }
-    if(result&&(result.synopsis||result.cast.length))break;
+    return null;
+  };
+  const [idData,enData]=await Promise.all([fetchLanguage('id'),fetchLanguage('en')]);
+  const primary=enData||idData;
+  const result={
+    synopsisId:idData?.synopsis||'',
+    synopsisEn:enData?.synopsis||'',
+    cast:(enData?.cast?.length?enData.cast:idData?.cast)||[],
+    poster:enData?.poster||idData?.poster||'',
+    sourceUrl:enData?.sourceUrl||idData?.sourceUrl||('https://www.google.com/search?q='+encodeURIComponent(baseTitle+' '+r.y+' plot cast')),
+    sourceTitle:primary?.sourceTitle||'Pencarian web'
+  };
+  if(!result.synopsisId&&!result.synopsisEn){
+    result.synopsisId='Belum berhasil menemukan sinopsis bahasa Indonesia yang cocok. Periksa sumber referensi di bawah.';
+    result.synopsisEn='A matching English synopsis could not be found. Please check the reference link below.';
   }
-  if(!result)result={synopsis:'Belum berhasil menemukan halaman referensi yang cocok. Gunakan tautan pencarian di bawah untuk memeriksa judul ini.',cast:[],sourceUrl:'https://www.google.com/search?q='+encodeURIComponent(baseTitle+' '+r.y+' plot cast'),sourceTitle:'Pencarian web'};
   try{localStorage.setItem(cacheKey,JSON.stringify(result))}catch(e){}
   renderData(result);
 }
