@@ -2681,5 +2681,170 @@ if(window.__DATA__&&window.__DATA__.length)boot(window.__DATA__);
 else $('#list').innerHTML='<p class="empty">Data daftar tidak ditemukan.</p>';
 })();
 </script>
+
+<style>
+#cloud-auth{position:fixed;right:16px;top:16px;z-index:9999;font:inherit}
+#cloud-auth .ca-trigger{border:1px solid rgba(255,255,255,.18);background:#151b29;color:#fff;border-radius:999px;padding:10px 15px;font-weight:700;cursor:pointer;box-shadow:0 8px 28px #0005}
+#cloud-auth .ca-panel{display:none;position:absolute;right:0;top:48px;width:min( min(340px, calc(100vw - 32px)), 340px);padding:18px;background:#101522;color:#f5f7fb;border:1px solid #ffffff25;border-radius:18px;box-shadow:0 18px 60px #0009}
+#cloud-auth.open .ca-panel{display:block}
+#cloud-auth h3{margin:0 0 6px;font-size:17px}
+#cloud-auth p{font-size:12px;line-height:1.5;color:#aeb8ca;margin:6px 0 13px}
+#cloud-auth input{box-sizing:border-box;width:100%;padding:11px 12px;margin:6px 0;border-radius:10px;border:1px solid #ffffff25;background:#080d17;color:#fff;font:inherit}
+#cloud-auth .ca-actions{display:flex;gap:8px;margin-top:10px}
+#cloud-auth .ca-actions button{flex:1;padding:10px 8px;border:0;border-radius:10px;background:#e7eaf2;color:#111827;font-weight:700;cursor:pointer}
+#cloud-auth .ca-actions .secondary{background:#263248;color:#fff}
+#cloud-auth .ca-status{min-height:18px;color:#b9d5ff}
+#cloud-auth .ca-email{font-weight:700;color:#fff;overflow-wrap:anywhere}
+@media(max-width:600px){#cloud-auth{right:10px;top:10px}#cloud-auth .ca-trigger{padding:9px 12px;font-size:12px}}
+</style>
+<div id="cloud-auth">
+  <button class="ca-trigger" type="button" id="ca-open">☁ Login / Daftar</button>
+  <section class="ca-panel" aria-label="Akun Watchlist">
+    <h3>Cloud Save Account</h3>
+    <p>Masuk dengan email dan password untuk menyinkronkan progres watchlist di semua perangkat.</p>
+    <div id="ca-logged-out">
+      <input id="ca-email" type="email" autocomplete="email" placeholder="Email" aria-label="Email">
+      <input id="ca-password" type="password" autocomplete="current-password" placeholder="Password (minimal 6 karakter)" aria-label="Password">
+      <div class="ca-actions">
+        <button type="button" id="ca-login">Login</button>
+        <button type="button" class="secondary" id="ca-signup">Daftar</button>
+      </div>
+    </div>
+    <div id="ca-logged-in" hidden>
+      <p>Login sebagai<br><span class="ca-email" id="ca-user-email"></span></p>
+      <div class="ca-actions"><button type="button" class="secondary" id="ca-logout">Logout</button></div>
+    </div>
+    <p class="ca-status" id="ca-status" role="status">Belum login · progres tetap tersimpan lokal.</p>
+  </section>
+</div>
+<script>
+(function(){
+'use strict';
+const SUPABASE_URL='https://songrsdcfotyamsdtepd.supabase.co';
+const SUPABASE_KEY='sb_publishable_OrAlzeIwkyBnssYTkhJYMA_gATkFoPZ';
+const STORE='marvel_dc_watchlist_v1';
+const $=id=>document.getElementById(id);
+const wrap=$('cloud-auth'), status=$('ca-status');
+let client=null,user=null,suppress=false,syncTimer=null;
+const say=t=>{status.textContent=t};
+$('ca-open').addEventListener('click',()=>wrap.classList.toggle('open'));
+document.addEventListener('click',e=>{if(!wrap.contains(e.target))wrap.classList.remove('open')});
+
+function localProgress(){
+  try{return JSON.parse(localStorage.getItem(STORE)||'{}')||{}}
+  catch(e){return {}}
+}
+function updateAccountUI(){
+  $('ca-logged-out').hidden=!!user;
+  $('ca-logged-in').hidden=!user;
+  $('ca-open').textContent=user?'☁ '+(user.email||'Akun'):'☁ Login / Daftar';
+  $('ca-user-email').textContent=user?.email||'';
+}
+async function syncToCloud(){
+  if(!client||!user||suppress)return;
+  const progress=localProgress();
+  const {error}=await client.from('watchlist_progress').upsert({
+    user_id:user.id,progress,updated_at:new Date().toISOString()
+  },{onConflict:'user_id'});
+  if(error){say('Gagal menyimpan ke cloud: '+error.message);return false}
+  say('Tersinkron · progres aman di akun ini.');
+  return true;
+}
+function scheduleSync(){
+  if(!user||suppress)return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(syncToCloud,650);
+}
+async function loadAccountProgress(){
+  say('Mengambil progres akun…');
+  const {data,error}=await client.from('watchlist_progress')
+    .select('progress').eq('user_id',user.id).maybeSingle();
+  if(error){say('Gagal mengambil progres: '+error.message);return}
+  if(data&&data.progress&&typeof data.progress==='object'){
+    const remoteJSON=JSON.stringify(data.progress);
+    const localJSON=JSON.stringify(localProgress());
+    if(remoteJSON!==localJSON){
+      suppress=true;
+      try{localStorage.setItem(STORE,remoteJSON);}
+      finally{suppress=false}
+      say('Progres akun berhasil dimuat. Memuat ulang watchlist…');
+      location.reload();
+    }else{
+      say('Progres akun sudah tersinkron.');
+    }
+  }else{
+    await syncToCloud();
+  }
+}
+async function init(){
+  try{
+    const tag=document.createElement('script');
+    tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    tag.onload=async()=>{
+      try{
+        client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+        const {data}=await client.auth.getSession();
+        if(data.session){
+          user=data.session.user;updateAccountUI();
+          await loadAccountProgress();
+        }else say('Belum login · progres tersimpan di browser ini.');
+        client.auth.onAuthStateChange(async(event,session)=>{
+          if(event==='SIGNED_OUT'){user=null;updateAccountUI();say('Logout berhasil.');return}
+          if(session&&(!user||user.id!==session.user.id)){
+            user=session.user;updateAccountUI();await loadAccountProgress();
+          }
+        });
+      }catch(e){say('Tidak dapat menghubungkan layanan akun. Periksa konfigurasi.')}
+    };
+    tag.onerror=()=>say('Library login gagal dimuat. Periksa koneksi internet.');
+    document.head.appendChild(tag);
+  }catch(e){say('Inisialisasi login gagal.')}
+}
+$('ca-login').addEventListener('click',async()=>{
+  const email=$('ca-email').value.trim(),password=$('ca-password').value;
+  if(!email||!password){say('Isi email dan password terlebih dahulu.');return}
+  if(!client){say('Layanan akun sedang dimuat. Coba lagi sebentar.');return}
+  say('Sedang login…');
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error){say('Login gagal: '+error.message);return}
+  // Auth state listener handles account activation and cloud loading.
+});
+$('ca-signup').addEventListener('click',async()=>{
+  const email=$('ca-email').value.trim(),password=$('ca-password').value;
+  if(!email||!password){say('Isi email dan password terlebih dahulu.');return}
+  if(password.length<6){say('Password minimal 6 karakter.');return}
+  if(!client){say('Layanan akun sedang dimuat. Coba lagi sebentar.');return}
+  say('Membuat akun…');
+  const {data,error}=await client.auth.signUp({email,password});
+  if(error){say('Pendaftaran gagal: '+error.message);return}
+  if(!data.session)say('Pendaftaran berhasil. Cek email untuk konfirmasi, lalu login.');
+  // If confirmation is disabled, the auth state listener handles activation.
+
+});
+$('ca-logout').addEventListener('click',async()=>{
+  if(!client)return;
+  say('Menyimpan progres sebelum logout…');
+  const savedOK=await syncToCloud();
+  if(savedOK===false){say('Logout dibatalkan karena progres belum berhasil disimpan. Coba lagi saat koneksi stabil.');return}
+  const {error}=await client.auth.signOut();
+  if(error){say('Logout gagal: '+error.message);return}
+  user=null;
+  try{localStorage.removeItem(STORE)}catch(e){}
+  updateAccountUI();say('Logout berhasil. Memuat ulang watchlist…');
+  location.reload();
+});
+
+// Intercept the app's existing localStorage save without changing its watchlist logic.
+const originalSet=Storage.prototype.setItem;
+Storage.prototype.setItem=function(key,value){
+  const result=originalSet.call(this,key,value);
+  if(key===STORE&&user&&!suppress)scheduleSync();
+  return result;
+};
+window.addEventListener('beforeunload',()=>{if(user&&syncTimer)clearTimeout(syncTimer)});
+init();
+})();
+</script>
+
 </body>
 </html>
