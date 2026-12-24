@@ -1719,59 +1719,6 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
   .embers,.dc-rain{animation:none!important}
 }
 </style>
-<style>
-
-/* TMDB poster views */
-.poster-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0 4px}
-.poster-toolbar .lk{border:1px solid var(--line);border-radius:9px;padding:7px 10px;text-decoration:none;background:var(--surface);cursor:pointer}
-.poster-toolbar .lk[aria-pressed="true"]{border-color:var(--gold-line);color:var(--gold-text);background:var(--gold-soft)}
-.poster-toolbar .poster-help{font:500 10px/1.45 var(--mono);color:var(--muted);flex-basis:100%}
-.poster-frame + .stub{display:none!important}
-.poster-frame{position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(0,0,0,.2));border:1px solid var(--line);border-radius:10px;aspect-ratio:2/3;isolation:isolate}
-.poster-frame img{display:block;width:100%;height:100%;object-fit:cover}
-.poster-year{position:absolute;z-index:3;top:7px;left:7px;padding:4px 7px;border:1px solid rgba(255,255,255,.28);border-radius:6px;background:rgba(8,11,18,.82);color:#fff;font:700 10px/1 var(--mono);letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
-.poster-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;text-align:center;color:var(--muted);font:600 10px/1.35 var(--mono);background:radial-gradient(circle at 50% 30%,rgba(var(--crgb),.18),transparent 70%)}
-.poster-fallback b{font:700 12px/1.25 var(--body);color:var(--fg)}
-.poster-frame.has-poster .poster-fallback{display:none}
-.poster-manual-btn[hidden]{display:none!important}
-.poster-manual-btn{position:absolute;z-index:4;left:6px;right:6px;bottom:6px;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:6px 5px;background:rgba(12,16,24,.86);color:#fff;font:600 10px/1.2 var(--body);cursor:pointer;opacity:.9}
-.poster-frame.has-poster .poster-manual-btn{opacity:0;pointer-events:none}
-.poster-frame:hover .poster-manual-btn,.poster-frame:focus-within .poster-manual-btn{opacity:1;pointer-events:auto}
-.poster-file-input{display:none}
-.poster-grid .tks{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));align-items:stretch;gap:12px}
-.poster-grid .tk{grid-template-columns:minmax(0,1fr) 46px;grid-template-rows:auto 1fr;min-width:0;padding:7px;gap:0 3px}
-.poster-grid .tk::before,.poster-grid .tk::after,.poster-list .tk::before,.poster-list .tk::after{display:none}
-.poster-grid .tk .stub,.poster-list .tk .stub{display:none}
-.poster-grid .poster-frame{grid-column:1/-1;grid-row:1;width:100%;max-height:270px;margin-bottom:8px}
-.poster-grid .body{grid-column:1;grid-row:2;padding:5px 4px 7px}
-.poster-grid .st{grid-column:2;grid-row:2;border-radius:8px}
-.poster-grid .ttl{font-size:13px}
-.poster-list .tk{grid-template-columns:88px minmax(0,1fr) 48px;min-height:132px;padding:6px;gap:0 10px}
-.poster-list .poster-frame{grid-column:1;grid-row:1;width:88px;height:132px;aspect-ratio:auto}
-.poster-list .body{grid-column:2;grid-row:1;padding:10px 2px}
-.poster-list .st{grid-column:3;grid-row:1;border-radius:8px}
-.tmdb-credit{margin:24px auto 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:11px;line-height:1.55}
-.tmdb-credit strong{color:var(--fg)}
-@media(max-width:420px){
-  .poster-grid .tks{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .poster-grid .tk{padding:6px}
-  .poster-grid .poster-frame{max-height:235px}
-  .poster-list .tk{grid-template-columns:76px minmax(0,1fr) 42px;gap:0 7px}
-  .poster-list .poster-frame{width:76px;height:114px}
-}
-
-</style>
-
-<style>
-.detail-language{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin:0 0 16px;color:var(--muted);font:500 11px var(--mono)}
-.detail-lang-btn{border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:var(--surface);color:var(--fg);cursor:pointer}
-.detail-lang-btn[aria-pressed="true"]{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold-text)}
-.detail-hero{display:flex;align-items:center;gap:18px;margin:10px 0 20px}
-.detail-poster{width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);box-shadow:0 12px 30px #0005}
-.detail-original{color:var(--muted);font-size:13px;line-height:1.5}
-@media(max-width:480px){.detail-hero{gap:12px}.detail-poster{width:82px}.detail-language{justify-content:flex-start}}
-</style>
-
 </head>
 <body>
 
@@ -2052,15 +1999,6 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
 </div>
 
 <!-- ========== TICKET LIST ========== -->
-
-<div class="poster-toolbar in" id="poster-toolbar" aria-label="Pengaturan tampilan poster">
-  <button class="lk" type="button" id="poster-grid-btn" aria-pressed="true">▦ Poster grid</button>
-  <button class="lk" type="button" id="poster-list-btn" aria-pressed="false">☷ Poster list</button>
-  <button class="lk detail-lang-btn" type="button" id="poster-lang-en" aria-pressed="true">English</button>
-  <button class="lk detail-lang-btn" type="button" id="poster-lang-id" aria-pressed="false">Indonesia</button>
-  <span class="poster-help" id="poster-help">Poster dicari dari Wikipedia, lalu Wikimedia Commons sebagai cadangan. Gratis tanpa API key; beberapa judul mungkin belum memiliki poster.</span>
-</div>
-
 <main class="in" id="list"><p class="empty">Memuat daftar…</p></main>
 
 <!-- ========== FOOTER + CREATOR SOCIAL COLUMNS ========== -->
@@ -2108,7 +2046,6 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
     </div>
     <p class="credit">Designed &amp; Coded by <strong>Alief Juliansyah</strong> (Alijul) · Marvel × DC Watchlist</p>
   </div>
-<div class="tmdb-credit"><strong>Poster &amp; metadata:</strong> Film information and images may be retrieved from Wikipedia and Wikimedia Commons. Content and image licenses vary; check each source page for attribution and reuse terms. TMDB is the source of poster artwork and metadata. <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</div>
 </footer>
 
 <button class="fab" id="fab" type="button" aria-label="Kembali ke atas">
@@ -2130,9 +2067,6 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
 (function(){
 'use strict';
 const STORE='marvel_dc_watchlist_v1';
-const ADMIN_EMAIL='aliefjuliansyah30@gmail.com';
-const isAdmin=()=>!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;
-const sharedPosterKey=(title,year)=>'mdw_shared_poster|'+clean(title)+'|'+year;
 const THEME_KEY='mdw_theme_v1';
 const root=document.documentElement;
 const $=s=>document.querySelector(s);
@@ -2280,8 +2214,7 @@ function tk(r){
 }
 function renderList(){
   const v=visible().sort((a,b)=>{
-    const ay=Number(a.y)||0,by=Number(b.y)||0;
-    const d=(ay-by)*st.dir;
+    const d=(a.y-b.y)*st.dir;
     return d!==0?d:a.t.localeCompare(b.t);
   });
   const total=R.filter(r=>st.u==='all'||r.u===st.u).length;
@@ -2406,191 +2339,70 @@ function closeDetail(){ $('#detail-screen').classList.remove('show');document.bo
 async function showDetail(r){
   const screen=$('#detail-screen'),content=$('#detail-content');
   screen.classList.add('show');document.body.style.overflow='hidden';
-  const LANG_KEY='mdw_detail_language_v1';
-  let detailLang='en';
-  try{detailLang=localStorage.getItem(LANG_KEY)==='id'?'id':'en'}catch(e){}
+  const uni=r.u==='m'?'MARVEL':'DC';
+  const seasonMatch=r.t.match(/\s*[—–-]\s*Season\s+(\d+)$/i);
   const baseTitle=r.t.replace(/\s*[—–-]\s*Season\s+\d+$/i,'').trim();
-  const labels={
-    en:{
-      back:'← Back to watchlist',release:'Release date',runtime:'Runtime',continuity:'Continuity',
-      overview:'Overview',cast:'Cast',genres:'Genres',director:'Director',info:'Watchlist information',
-      source:'Source & references',loading:'Searching English Wikipedia…',
-      noPage:'No matching English Wikipedia article was found for this title.',
-      noOverview:'An English overview is not available on the article.',
-      noCast:'Cast information is not listed in the article.',
-      noGenres:'Genre information is not listed in the article.',
-      unavailable:'Not listed',minutes:'min',switch:'Information language',
-      wikiNote:'Information is taken from English Wikipedia. Article coverage and infobox details vary by title.',
-      error:'Wikipedia could not be reached. Check your internet connection.'
-    },
-    id:{
-      back:'← Kembali ke watchlist',release:'Tanggal rilis',runtime:'Durasi',continuity:'Kontinuitas',
-      overview:'Sinopsis',cast:'Pemeran',genres:'Genre',director:'Sutradara',info:'Informasi watchlist',
-      source:'Sumber & referensi',loading:'Mencari di Wikipedia bahasa Indonesia…',
-      noPage:'Artikel Wikipedia bahasa Indonesia yang cocok belum ditemukan.',
-      noOverview:'Sinopsis bahasa Indonesia belum tersedia di artikel.',
-      noCast:'Informasi pemeran belum dicantumkan di artikel.',
-      noGenres:'Informasi genre belum dicantumkan di artikel.',
-      unavailable:'Tidak tercantum',minutes:'menit',switch:'Bahasa informasi',
-      wikiNote:'Informasi diambil dari Wikipedia bahasa Indonesia. Ketersediaan artikel dan detail infobox berbeda untuk setiap judul.',
-      error:'Wikipedia tidak dapat dihubungi. Periksa koneksi internet.'
-    }
-  };
-  const L=()=>labels[detailLang];
-  const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-  const fmtDate=value=>{
-    if(!value)return L().unavailable;
-    const d=new Date(value+'T00:00:00');
-    return Number.isNaN(d.getTime())?value:new Intl.DateTimeFormat(detailLang==='id'?'id-ID':'en-US',{day:'numeric',month:'long',year:'numeric'}).format(d);
-  };
-  let requestId=0;
-
-  async function render(){
-    const thisRequest=++requestId;
-    let poster='';
-    try{
-      const cache=JSON.parse(localStorage.getItem('mdw_no_key_poster_cache_v4')||'{}');
-      poster=cache[detailLang+'|'+norm(baseTitle)+'|'+r.y]?.url||cache[detailLang+'|'+norm(baseTitle)+'|'+r.y+'|movie']?.url||'';
-    }catch(e){}
-    content.innerHTML=
-      '<button class="detail-back" type="button" data-act="detail-back">'+L().back+'</button>'+
-      '<div class="detail-language" role="group" aria-label="'+L().switch+'"><span>'+L().switch+'</span>'+
-      '<button type="button" class="detail-lang-btn" data-detail-lang="en" aria-pressed="'+(detailLang==='en')+'">English</button>'+
-      '<button type="button" class="detail-lang-btn" data-detail-lang="id" aria-pressed="'+(detailLang==='id')+'">Indonesia</button></div>'+
-      '<div class="detail-kicker">'+(r.u==='m'?'MARVEL':'DC')+' UNIVERSE · '+esc(r.f)+'</div>'+
-      '<div class="detail-hero">'+(poster?'<img class="detail-poster" src="'+esc(poster)+'" alt="Poster '+esc(baseTitle)+'">':'')+
-      '<div><h1 class="detail-title">'+esc(r.t)+'</h1><p class="detail-original" id="detail-tagline">'+L().loading+'</p></div></div>'+
-      '<div class="detail-meta"><div><small>'+L().release+'</small><strong id="detail-release">'+esc(r.d||L().unavailable)+'</strong></div>'+
-      '<div><small>'+L().runtime+'</small><strong id="detail-runtime">'+esc(r.r||L().unavailable)+'</strong></div>'+
-      '<div><small>'+L().continuity+'</small><strong>'+esc(r.k)+'</strong></div></div>'+
-      '<section class="detail-panel"><h3>'+L().overview+'</h3><p class="detail-loading" id="detail-synopsis">'+L().loading+'</p></section>'+
-      '<section class="detail-panel"><h3>'+L().cast+'</h3><div class="detail-cast" id="detail-cast"><span class="detail-loading">'+L().loading+'</span></div></section>'+
-      '<section class="detail-panel"><h3>'+L().genres+'</h3><p id="detail-genres" class="detail-loading">'+L().loading+'</p></section>'+
-      '<section class="detail-panel"><h3>'+L().director+'</h3><p id="detail-director" class="detail-loading">'+L().loading+'</p></section>'+
-      '<section class="detail-panel"><h3>'+L().info+'</h3><p>'+esc(r.c)+' · '+esc(r.f)+' · '+esc(r.s)+'</p></section>'+
-      '<section class="detail-panel"><h3>'+L().source+'</h3><p id="detail-source" class="detail-loading">Wikipedia</p><p class="detail-loading">'+L().wikiNote+'</p></section>';
-
-    content.onclick=e=>{
-      const btn=e.target.closest('[data-detail-lang]');
-      if(!btn)return;
-      detailLang=btn.dataset.detailLang==='id'?'id':'en';
-      try{localStorage.setItem(LANG_KEY,detailLang)}catch(e){}
-      try{window.dispatchEvent(new CustomEvent('mdw-language-change',{detail:{lang:detailLang}}))}catch(e){}
-      render();
-    };
-
-    const cacheKey='mdw_wiki_detail_v1_'+detailLang+'_'+r.i;
-    let cached=null;
-    try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch(e){}
-    if(cached){paint(cached);return}
-
-    const api='https://'+detailLang+'.wikipedia.org/w/api.php?';
-    const queries=[baseTitle+' '+r.y,baseTitle];
-    let page=null;
-    try{
-      for(const q of queries){
-        const searchUrl=api+new URLSearchParams({
-          action:'query',list:'search',srsearch:q,format:'json',origin:'*',srlimit:'8'
-        });
-        const sr=await fetch(searchUrl);
-        if(!sr.ok)continue;
-        const sj=await sr.json();
-        const hits=sj.query?.search||[];
-        if(!hits.length)continue;
-        const wanted=norm(baseTitle);
-        const ranked=hits.map(hit=>{
-          const title=norm(hit.title);
-          const score=(title===wanted?100:(title.includes(wanted)||wanted.includes(title)?60:0));
-          return {hit,score};
-        }).sort((a,b)=>b.score-a.score);
-        if(ranked[0]?.score>0){page=ranked[0].hit;break}
-      }
-      if(!page){
-        $('#detail-synopsis').textContent=L().noPage;
-        $('#detail-cast').textContent=L().noCast;
-        $('#detail-genres').textContent=L().noGenres;
-        $('#detail-director').textContent=L().unavailable;
-        $('#detail-tagline').textContent='';
-        return;
-      }
-      const [summaryRes,parseRes]=await Promise.all([
-        fetch('https://'+detailLang+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(page.title)),
-        fetch(api+new URLSearchParams({action:'parse',page:page.title,prop:'text|displaytitle',format:'json',origin:'*'}))
-      ]);
-      if(!summaryRes.ok)throw new Error('Summary HTTP '+summaryRes.status);
-      const summary=await summaryRes.json();
-      let cast=[],genres=[],directors=[],release='',runtime='',posterUrl='';
-      if(parseRes.ok){
-        const parsed=await parseRes.json();
-        const raw=parsed.parse?.text?.['*'];
-        if(raw){
-          const doc=new DOMParser().parseFromString(raw,'text/html');
-          const rows=doc.querySelectorAll('.infobox tr, table.infobox tr');
-          rows.forEach(tr=>{
-            const head=(tr.querySelector('th')?.textContent||'').trim().toLowerCase();
-            const cell=tr.querySelector('td');
-            if(!cell)return;
-            const names=Array.from(cell.querySelectorAll('a')).map(a=>a.textContent.trim()).filter(Boolean);
-            const txt=cell.textContent.replace(/\[\d+\]/g,'').trim();
-            if(/starring|cast|main cast|pemeran|dibintangi|pemeran utama/.test(head))cast.push(...(names.length?names:txt.split(/,|\n|•/).map(x=>x.trim()).filter(Boolean)));
-            if(/genre/.test(head))genres.push(...(names.length?names:txt.split(/,|\n|•/).map(x=>x.trim()).filter(Boolean)));
-            if(/directed by|sutradara|disutradarai/.test(head))directors.push(...(names.length?names:txt.split(/,|\n|•/).map(x=>x.trim()).filter(Boolean)));
-            if(/release date|tanggal rilis|dirilis/.test(head)&&!release)release=txt;
-            if(/running time|runtime|durasi/.test(head)&&!runtime)runtime=txt;
-          });
-          const image=doc.querySelector('.infobox img, table.infobox img');
-          if(image){
-            const src=image.getAttribute('src');
-            if(src)posterUrl=src.startsWith('//')?'https:'+src:src;
-          }
-        }
-      }
-      const data={
-        overview:summary.extract||'',cast:[...new Set(cast)].slice(0,18),
-        genres:[...new Set(genres)].slice(0,8),directors:[...new Set(directors)].slice(0,5),
-        release:release||'',runtime:runtime||'',description:summary.description||'',
-        pageUrl:summary.content_urls?.desktop?.page||page.title,
-        thumbnail:summary.thumbnail?.source||posterUrl
-      };
-      if(thisRequest!==requestId)return;
-      try{localStorage.setItem(cacheKey,JSON.stringify(data))}catch(e){}
-      const posterKey=detailLang+'|'+norm(baseTitle)+'|'+r.y;
-      if(data.thumbnail){
-        try{
-          const pc=JSON.parse(localStorage.getItem('mdw_no_key_poster_cache_v4')||'{}');
-          pc[posterKey]={url:data.thumbnail,checkedAt:Date.now()};
-          localStorage.setItem('mdw_no_key_poster_cache_v4',JSON.stringify(pc));
-        }catch(e){}
-      }
-      paint(data);
-    }catch(err){
-      if(thisRequest!==requestId)return;
-      $('#detail-synopsis').textContent=L().error;
-      $('#detail-cast').textContent=L().noCast;
-      $('#detail-genres').textContent=L().unavailable;
-      $('#detail-director').textContent=L().unavailable;
-      $('#detail-tagline').textContent='';
-    }
-  }
-
-  function paint(d){
-    const synopsis=$('#detail-synopsis');
-    if(!synopsis)return;
-    synopsis.textContent=d.overview||L().noOverview;
-    $('#detail-cast').innerHTML=d.cast?.length?d.cast.map(n=>'<span>'+esc(n)+'</span>').join(''):'<span class="detail-loading">'+L().noCast+'</span>';
-    $('#detail-genres').textContent=d.genres?.length?d.genres.join(' · '):L().noGenres;
-    $('#detail-director').textContent=d.directors?.length?d.directors.join(' · '):L().unavailable;
-    $('#detail-tagline').textContent=d.description||'';
-    if(d.release)$('#detail-release').textContent=d.release;
-    if(d.runtime)$('#detail-runtime').textContent=d.runtime;
-    const source=$('#detail-source');
+  content.innerHTML='<button class="detail-back" type="button" data-act="detail-back">← Kembali ke watchlist</button><div class="detail-kicker">'+uni+' UNIVERSE · '+esc(r.f)+'</div><h1 class="detail-title">'+esc(r.t)+'</h1><div class="detail-meta"><div><small>Tanggal rilis</small><strong>'+esc(r.d||'Belum tersedia')+'</strong></div><div><small>Durasi</small><strong>'+esc(r.r||'Belum tersedia')+'</strong></div><div><small>Kontinuitas</small><strong>'+esc(r.k)+'</strong></div></div><section class="detail-panel"><h3>Sinopsis / Plot overview</h3><p class="detail-loading" id="detail-synopsis">Mencari ringkasan dari sumber referensi…</p></section><section class="detail-panel"><h3>Aktor & Aktris / Cast</h3><div class="detail-cast" id="detail-cast"><span class="detail-loading">Memuat daftar pemeran…</span></div><p class="detail-loading" id="detail-cast-note" style="margin-top:9px">Pemeran utama yang tercantum pada sumber referensi; susunan dapat berbeda antar-musim.</p></section><section class="detail-panel"><h3>Informasi watchlist</h3><p>'+esc(r.c)+' · '+esc(r.f)+' · '+esc(r.s)+'</p></section><section class="detail-panel"><h3>Sumber & referensi</h3><p id="detail-source" class="detail-loading">Sumber akan ditampilkan setelah data ditemukan. Tanggal dan durasi mengikuti data katalog watchlist.</p></section>';
+  const cacheKey='mdw_detail_v2_'+r.i;
+  let cached=null;
+  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch(e){}
+  const renderData=(data)=>{
+    const syn=$('#detail-synopsis'),cast=$('#detail-cast'),source=$('#detail-source');
+    if(syn)syn.textContent=data.synopsis||'Sinopsis belum ditemukan pada sumber yang tersedia.';
+    if(cast)cast.innerHTML=(data.cast&&data.cast.length)?data.cast.slice(0,16).map(n=>'<span>'+esc(n)+'</span>').join(''):'<span class="detail-loading">Daftar pemeran belum ditemukan pada sumber yang tersedia.</span>';
     if(source){
       source.innerHTML='';
-      const a=document.createElement('a');a.className='pl';a.href=d.pageUrl;a.target='_blank';a.rel='noopener noreferrer';
-      a.textContent='Wikipedia ↗';source.appendChild(a);
+      if(data.sourceUrl){const a=document.createElement('a');a.className='pl';a.href=data.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Buka sumber referensi: '+(data.sourceTitle||'Wikipedia')+' ↗';source.appendChild(a)}
+      const note=document.createElement('p');note.style.marginTop='8px';note.textContent='Ringkasan dan pemeran dirujuk dari halaman ensiklopedia terkait. Periksa sumber primer studio untuk konfirmasi akhir.';source.appendChild(note);
     }
+  };
+  if(cached&&cached.synopsis){renderData(cached);return}
+  const queries=[baseTitle+' '+r.y,baseTitle];
+  const languages=['en','id'];
+  let result=null;
+  for(const lang of languages){
+    for(const q of queries){
+      try{
+        const searchUrl='https://'+lang+'.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=6';
+        const sr=await fetch(searchUrl);if(!sr.ok)continue;
+        const sj=await sr.json();const hits=(sj.query&&sj.query.search)||[];
+        if(!hits.length)continue;
+        const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        const base=norm(baseTitle);
+        const hit=hits.find(x=>norm(x.title)===base)||hits.find(x=>norm(x.title).includes(base))||hits[0];
+        if(!hit)continue;
+        const title=hit.title;
+        const [sumRes,htmlRes]=await Promise.all([
+          fetch('https://'+lang+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title)),
+          fetch('https://'+lang+'.wikipedia.org/w/api.php?action=parse&page='+encodeURIComponent(title)+'&prop=text&format=json&origin=*')
+        ]);
+        if(!sumRes.ok)continue;
+        const sum=await sumRes.json();let cast=[];
+        if(htmlRes.ok){
+          const htmlJson=await htmlRes.json();const raw=htmlJson.parse&&htmlJson.parse.text&&htmlJson.parse.text['*'];
+          if(raw){
+            const doc=new DOMParser().parseFromString(raw,'text/html');
+            doc.querySelectorAll('.infobox tr, table.infobox tr').forEach(tr=>{
+              const th=(tr.querySelector('th')?.textContent||'').trim().toLowerCase();
+              if(/starring|cast|main cast| pemeran|dibintangi|pemeran utama/.test(th)){
+                const td=tr.querySelector('td');if(td){
+                  const names=Array.from(td.querySelectorAll('a')).map(a=>a.textContent.trim()).filter(n=>n&&!/\[|edit|citation needed/i.test(n));
+                  cast.push(...names);
+                  if(!names.length)cast.push(...td.textContent.split(/,|\n|•/).map(x=>x.trim()).filter(Boolean));
+                }
+              }
+            });
+          }
+        }
+        result={synopsis:sum.extract||'',cast:[...new Set(cast)].slice(0,16),sourceUrl:sum.content_urls?.desktop?.page||('https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(title)),sourceTitle:title};
+        if(result.synopsis||result.cast.length)break;
+      }catch(e){}
+    }
+    if(result&&(result.synopsis||result.cast.length))break;
   }
-  await render();
+  if(!result)result={synopsis:'Belum berhasil menemukan halaman referensi yang cocok. Gunakan tautan pencarian di bawah untuk memeriksa judul ini.',cast:[],sourceUrl:'https://www.google.com/search?q='+encodeURIComponent(baseTitle+' '+r.y+' plot cast'),sourceTitle:'Pencarian web'};
+  try{localStorage.setItem(cacheKey,JSON.stringify(result))}catch(e){}
+  renderData(result);
 }
 
 function burst(btn,universe){
@@ -2922,30 +2734,7 @@ function localProgress(){
   try{return JSON.parse(localStorage.getItem(STORE)||'{}')||{}}
   catch(e){return {}}
 }
-function localManualPosters(){
-  const posters={};
-  try{
-    for(let i=0;i<localStorage.length;i++){
-      const key=localStorage.key(i);
-      if(key&&key.startsWith('mdw_manual_poster|')){
-        const value=localStorage.getItem(key);
-        if(value)posters[key]=value;
-      }
-    }
-  }catch(e){}
-  return posters;
-}
-function saveManualPosters(posters){
-  if(!posters||typeof posters!=='object')return;
-  Object.entries(posters).forEach(([key,value])=>{
-    if(key.startsWith('mdw_manual_poster|')&&typeof value==='string'){
-      try{localStorage.setItem(key,value)}catch(e){say('Sebagian poster tidak muat di penyimpanan perangkat.')}
-    }
-  });
-}
 function updateAccountUI(){
-  document.documentElement.classList.toggle('mdw-admin',isAdmin());
-  window.dispatchEvent(new Event('mdw-account-updated'));
   $('ca-logged-out').hidden=!!user;
   $('ca-logged-in').hidden=!user;
   $('ca-open').textContent=user?'☁ '+(user.email||'Akun'):'☁ Login / Daftar';
@@ -2954,7 +2743,6 @@ function updateAccountUI(){
 async function syncToCloud(){
   if(!client||!user||suppress)return;
   const progress=localProgress();
-  // Keep manual poster images in the same per-user cloud record as watchlist progress.
   const {error}=await client.from('watchlist_progress').upsert({
     user_id:user.id,progress,updated_at:new Date().toISOString()
   },{onConflict:'user_id'});
@@ -2973,24 +2761,20 @@ async function loadAccountProgress(){
     .select('progress').eq('user_id',user.id).maybeSingle();
   if(error){say('Gagal mengambil progres: '+error.message);return}
   if(data&&data.progress&&typeof data.progress==='object'){
-    const remoteProgress={...data.progress};
-    delete remoteProgress.__mdw_manual_posters;
-    const remoteJSON=JSON.stringify(remoteProgress);
+    const remoteJSON=JSON.stringify(data.progress);
     const localJSON=JSON.stringify(localProgress());
     if(remoteJSON!==localJSON){
       suppress=true;
-      try{localStorage.setItem(STORE,remoteJSON)}finally{suppress=false}
-      say('Progres akun berhasil dimuat.');
-      if(typeof renderList==='function')renderList();
-    }else say('Progres akun sudah tersinkron.');
-  }else await syncToCloud();
-}
-async function loadSharedPosters(){
-  if(!client)return;
-  const {data,error}=await client.from('shared_posters').select('poster_key,image_data');
-  if(error){say('Poster bersama belum dapat dimuat. Pastikan tabel shared_posters sudah dibuat di Supabase.');return}
-  (data||[]).forEach(row=>{if(row.poster_key&&row.image_data){try{localStorage.setItem(row.poster_key,row.image_data)}catch(e){}}});
-  window.dispatchEvent(new Event('mdw-shared-posters-loaded'));
+      try{localStorage.setItem(STORE,remoteJSON);}
+      finally{suppress=false}
+      say('Progres akun berhasil dimuat. Memuat ulang watchlist…');
+      location.reload();
+    }else{
+      say('Progres akun sudah tersinkron.');
+    }
+  }else{
+    await syncToCloud();
+  }
 }
 async function init(){
   try{
@@ -2999,32 +2783,15 @@ async function init(){
     tag.onload=async()=>{
       try{
         client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-        await loadSharedPosters();
         const {data}=await client.auth.getSession();
         if(data.session){
           user=data.session.user;updateAccountUI();
           await loadAccountProgress();
         }else say('Belum login · progres tersimpan di browser ini.');
-        // Keep Supabase auth callbacks synchronous. Awaiting database requests
-        // inside onAuthStateChange can hold the auth lock and leave login pending.
-        client.auth.onAuthStateChange((event,session)=>{
-          if(event==='SIGNED_OUT'){
-            user=null;updateAccountUI();say('Logout berhasil.');
-            return;
-          }
+        client.auth.onAuthStateChange(async(event,session)=>{
+          if(event==='SIGNED_OUT'){user=null;updateAccountUI();say('Logout berhasil.');return}
           if(session&&(!user||user.id!==session.user.id)){
-            user=session.user;
-            updateAccountUI();
-            say('Login berhasil · memuat progres dan poster…');
-            setTimeout(async()=>{
-              try{
-                await loadAccountProgress();
-                await loadSharedPosters();
-                say('Login berhasil · progres dan poster siap.');
-              }catch(err){
-                say('Login berhasil, tetapi data cloud gagal dimuat. Coba refresh sekali.');
-              }
-            },0);
+            user=session.user;updateAccountUI();await loadAccountProgress();
           }
         });
       }catch(e){say('Tidak dapat menghubungkan layanan akun. Periksa konfigurasi.')}
@@ -3084,312 +2851,13 @@ $('ca-logout').addEventListener('click',async()=>{
 const originalSet=Storage.prototype.setItem;
 Storage.prototype.setItem=function(key,value){
   const result=originalSet.call(this,key,value);
-  if((key===STORE||String(key).startsWith('mdw_manual_poster|'))&&user&&!suppress)scheduleSync();
+  if(key===STORE&&user&&!suppress)scheduleSync();
   return result;
 };
 window.addEventListener('beforeunload',()=>{if(user&&syncTimer)clearTimeout(syncTimer)});
 init();
 })();
 </script>
-
-
-<script>
-(function(){
-'use strict';
-const CACHE_STORE='mdw_no_key_poster_cache_v4';
-const VIEW_STORE='mdw_poster_view_v1';
-const LANG_STORE='mdw_detail_language_v1';
-const list=document.getElementById('list');
-if(!list)return;
-const $=id=>document.getElementById(id);
-const help=$('poster-help');
-let view=localStorage.getItem(VIEW_STORE)||'grid';
-let lang=localStorage.getItem(LANG_STORE)==='id'?'id':'en';
-let cache={};
-try{cache=JSON.parse(localStorage.getItem(CACHE_STORE)||'{}')||{}}catch(e){cache={}}
-const pending=new Map();
-const clean=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-function cacheSave(){try{localStorage.setItem(CACHE_STORE,JSON.stringify(cache))}catch(e){}}
-function setView(next){
-  view=next;localStorage.setItem(VIEW_STORE,view);
-  list.classList.toggle('poster-grid',view==='grid');
-  list.classList.toggle('poster-list',view==='list');
-  $('poster-grid-btn').setAttribute('aria-pressed',String(view==='grid'));
-  $('poster-list-btn').setAttribute('aria-pressed',String(view==='list'));
-}
-function setLang(next){
-  lang=next==='id'?'id':'en';
-  try{localStorage.setItem(LANG_STORE,lang)}catch(e){}
-  $('poster-lang-en').setAttribute('aria-pressed',String(lang==='en'));
-  $('poster-lang-id').setAttribute('aria-pressed',String(lang==='id'));
-  help.textContent=lang==='id'?'Poster dicari dari Wikipedia bahasa Indonesia. Jika tidak tersedia, poster dapat kosong.':'Posters are searched on English Wikipedia. Some titles may not have an available image.';
-  cards();
-}
-function addFrame(card){
-  if(card.querySelector('.poster-frame'))return card.querySelector('.poster-frame');
-  const title=card.querySelector('.ttl')?.textContent?.trim()||'Poster';
-  const frame=document.createElement('div');
-  frame.className='poster-frame';
-  frame.innerHTML='<div class="poster-fallback"><b></b><span>Poster belum tersedia</span></div><span class="poster-year"></span><button type="button" class="poster-manual-btn"'+(isAdmin()?'':' hidden')+'>＋ Tambah poster sendiri</button><input class="poster-file-input" type="file" accept="image/*">';
-  frame.querySelector('b').textContent=title;
-  const stub=card.querySelector('.stub');
-  card.insertBefore(frame,stub||card.firstChild);
-  return frame;
-}
-function cards(){
-  list.querySelectorAll('.tk').forEach(card=>{
-    const frame=addFrame(card);
-    const title=card.querySelector('.ttl')?.textContent?.trim()||'';
-    const year=card.querySelector('.yr')?.textContent?.trim()||'';
-    const format=card.querySelector('.fmt')?.textContent?.trim()||'';
-    const key=lang+'|'+clean(title)+'|'+year+'|'+(format==='Serial'?'tv':'movie');
-    const changed=frame.dataset.posterKey!==key;
-    frame.dataset.posterKey=key;
-    frame.dataset.title=title;
-    frame.dataset.year=year;
-    frame.querySelector('.poster-year').textContent=year?'RILIS '+year:'TAHUN —';
-    frame.dataset.lang=lang;
-    frame.dataset.media=format==='Serial'?'tv':'movie';
-    const manualKey='mdw_shared_poster|'+clean(title)+'|'+year;
-    frame.dataset.manualKey=manualKey;
-    let manualPoster=null;try{manualPoster=localStorage.getItem(manualKey)}catch(e){}
-    if(manualPoster){showPoster(frame,manualPoster);frame.dataset.loaded='1'}
-    if(changed){
-      frame.dataset.loaded='0';
-      frame.classList.remove('has-poster');
-      const old=frame.querySelector('img');if(old)old.remove();
-    }
-    if(manualPoster)showPoster(frame,manualPoster);
-    else if(cache[key]?.url)showPoster(frame,cache[key].url);
-    else if(changed||frame.dataset.loaded!=='1')observeFrame(frame);
-  });
-}
-function showPoster(frame,url){
-  if(!url)return;
-  let img=frame.querySelector('img');
-  if(!img){img=document.createElement('img');img.alt='Poster '+(frame.dataset.title||'film');img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';frame.appendChild(img)}
-  const nextSrc=String(url);
-  if(img.getAttribute('src')!==nextSrc)img.src=nextSrc;
-  img.onload=()=>frame.classList.add('has-poster');
-  img.onerror=()=>{img.remove();frame.classList.remove('has-poster')};
-}
-let io=null;
-function observeFrame(frame){
-  if(frame.dataset.loaded==='1')return;
-  if(!io)io=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){io.unobserve(entry.target);lookup(entry.target)}
-    });
-  },{rootMargin:'120px 0px'});
-  io.observe(frame);
-}
-// Batasi request poster agar daftar utama tidak tersendat.
-let activePosterLookups=0;
-const posterLookupQueue=[];
-async function acquirePosterSlot(){
-  if(activePosterLookups<4){activePosterLookups++;return}
-  await new Promise(resolve=>posterLookupQueue.push(resolve));
-  activePosterLookups++;
-}
-function releasePosterSlot(){
-  activePosterLookups=Math.max(0,activePosterLookups-1);
-  const next=posterLookupQueue.shift();
-  if(next)next();
-}
-async function lookup(frame){
-  const key=frame.dataset.posterKey;
-  if(cache[key]){
-    if(cache[key].url)showPoster(frame,cache[key].url);
-    return;
-  }
-  if(pending.has(key)){const url=await pending.get(key);if(url)showPoster(frame,url);return}
-  frame.dataset.loaded='1';
-  const task=(async()=>{
-    await acquirePosterSlot();
-    const title=frame.dataset.title,year=frame.dataset.year,language=frame.dataset.lang;
-    const card=frame.closest('.tk');
-    const brand=card?.classList.contains('d')?'DC':'Marvel';
-    const media=frame.dataset.media||'movie';
-    const base='https://'+language+'.wikipedia.org/w/api.php?';
-    const cleanTitle=clean(title).replace(/\s*[—-]\s*season\s*\d+$/i,'').trim();
-    const words=cleanTitle.split(' ').filter(w=>w.length>1);
-    const yearNum=parseInt((year||'').match(/\d{4}/)?.[0]||'0',10);
-    try{
-      let image=null,source=null;
-
-      // TVmaze: free public search endpoint, no API key required.
-      // Use it only for series and verify the returned show title/year.
-      if(media==='tv'){
-        const tvUrl='https://api.tvmaze.com/search/shows?q='+encodeURIComponent(cleanTitle);
-        const tr=await fetch(tvUrl);
-        if(tr.ok){
-          const results=await tr.json();
-          const norm=s=>clean(String(s||'')).replace(/[^a-z0-9 ]/g,'').trim();
-          const wanted=norm(cleanTitle);
-          const candidates=(results||[]).map(item=>{
-            const show=item.show||{};
-            const got=norm(show.name);
-            const exact=got===wanted;
-            const overlap=wanted.split(' ').filter(w=>w&&got.includes(w)).length;
-            const ratio=wanted.split(' ').filter(Boolean).length?overlap/wanted.split(' ').filter(Boolean).length:0;
-            const premiered=parseInt((show.premiered||'').slice(0,4),10)||0;
-            const yearMatch=!yearNum||!premiered||Math.abs(premiered-yearNum)<=1;
-            return {show,score:(exact?100:0)+ratio*30+(yearMatch?10:-30),valid:(exact||ratio>=0.8)&&yearMatch};
-          }).filter(x=>x.valid).sort((a,b)=>b.score-a.score);
-          const show=candidates[0]?.show;
-          image=show?.image?.medium||show?.image?.original||null;
-          if(image)source='TVmaze';
-        }
-      }
-
-      // Films: Commons file search, requiring title match and poster-like filename.
-      // This avoids unrelated photos from Wikipedia article thumbnails.
-      if(!image&&media!=='tv'&&words.length){
-        const queries=[
-          '"'+cleanTitle+'" '+brand+' film poster',
-          '"'+cleanTitle+'" movie poster'
-        ];
-        for(const q of queries){
-          const cp=new URLSearchParams({
-            action:'query',generator:'search',gsrsearch:q,
-            gsrnamespace:'6',gsrlimit:'18',
-            prop:'imageinfo',iiprop:'url',iiurlwidth:'420',
-            format:'json',origin:'*'
-          });
-          const cr=await fetch('https://commons.wikimedia.org/w/api.php?'+cp);
-          if(!cr.ok)continue;
-          const cj=await cr.json();
-          const files=Object.values(cj.query?.pages||{});
-          const ranked=files.map(file=>{
-            const name=clean((file.title||'').replace(/^file /,''));
-            const overlap=words.filter(w=>name.includes(w)).length;
-            const ratio=overlap/words.length;
-            const posterWord=/poster|movie poster|film poster|theatrical poster/.test(name);
-            const yearMatch=!yearNum||name.includes(String(yearNum));
-            const score=ratio*70+(posterWord?25:0)+(yearMatch?10:0);
-            return {file,ratio,posterWord,score};
-          }).filter(x=>x.ratio>=0.8&&x.posterWord)
-            .sort((a,b)=>b.score-a.score);
-          const info=ranked[0]?.file?.imageinfo?.[0];
-          if(info){image=info.thumburl||info.url;source='Wikimedia Commons';break}
-        }
-      }
-
-      // Wikipedia article image is only a fallback for serials; for films it
-      // can be a cast photo or unrelated illustration, so do not use it.
-      if(!image&&media==='tv'){
-        const params=new URLSearchParams({
-          action:'query',list:'search',
-          srsearch:'"'+cleanTitle+'" '+brand+' television series',
-          format:'json',origin:'*',srlimit:'10'
-        });
-        const wr=await fetch(base+params);
-        if(wr.ok){
-          const wj=await wr.json();
-          const norm=s=>clean(String(s||'')).replace(/[^a-z0-9 ]/g,'').trim();
-          const wanted=norm(cleanTitle);
-          const page=(wj.query?.search||[]).find(hit=>{
-            const got=norm(hit.title);
-            return got===wanted||got.startsWith(wanted+' ');
-          });
-          if(page){
-            const pp=new URLSearchParams({
-              action:'query',titles:page.title,prop:'pageimages',
-              piprop:'thumbnail',pithumbsize:'420',
-              format:'json',origin:'*'
-            });
-            const rr=await fetch(base+pp);
-            if(rr.ok){
-              const jj=await rr.json();
-              const article=Object.values(jj.query?.pages||{})[0];
-              image=article?.thumbnail?.source||null;
-              if(image)source='Wikipedia';
-            }
-          }
-        }
-      }
-
-      cache[key]={url:image,checkedAt:Date.now(),source};
-      cacheSave();
-      if(image)showPoster(frame,image);
-      return image;
-    }catch(err){
-      frame.dataset.loaded='0';
-      help.textContent=language==='id'?'Sumber poster tidak dapat dihubungi. Periksa koneksi internet.':'Poster sources could not be reached. Check your internet connection.';
-      return null;
-    }finally{pending.delete(key);releasePosterSlot()}
-  })();
-  pending.set(key,task);
-  const poster=await task;
-  if(poster)showPoster(frame,poster);
-}
-list.addEventListener('click',e=>{
-  const btn=e.target.closest('.poster-manual-btn');
-  if(!btn)return;
-  if(!isAdmin()){help.textContent='Hanya admin yang dapat mengubah poster.';return}
-  const frame=btn.closest('.poster-frame');
-  frame?.querySelector('.poster-file-input')?.click();
-});
-list.addEventListener('change',e=>{
-  const input=e.target.closest('.poster-file-input');
-  if(!input||!input.files?.[0])return;
-  if(!isAdmin()){help.textContent='Login sebagai admin untuk mengubah poster.';input.value='';return}
-  const file=input.files[0],frame=input.closest('.poster-frame');
-  if(!file.type.startsWith('image/')){help.textContent='Pilih file gambar (JPG, PNG, atau WebP).';return}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    const img=new Image();
-    img.onload=()=>{
-      const canvas=document.createElement('canvas');
-      const maxW=420,maxH=630,scale=Math.min(1,maxW/img.width,maxH/img.height);
-      canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-      const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      const data=canvas.toDataURL('image/jpeg',0.78);
-      (async()=>{
-        if(!client||!user||!isAdmin()){help.textContent='Login sebagai admin terlebih dahulu.';return}
-        help.textContent='Mengunggah poster ke cloud…';
-        const {error}=await client.from('shared_posters').upsert({poster_key:frame.dataset.manualKey,image_data:data,updated_at:new Date().toISOString()},{onConflict:'poster_key'});
-        if(error){help.textContent='Gagal menyimpan poster: '+error.message;return}
-        try{localStorage.setItem(frame.dataset.manualKey,data)}catch(e){}
-        showPoster(frame,data);frame.dataset.loaded='1';
-        help.textContent='Poster berhasil disimpan dan dibagikan ke semua pengunjung.';
-      })();
-    };
-    img.onerror=()=>{help.textContent='Gambar tidak bisa dibaca.'};
-    img.src=reader.result;
-  };
-  reader.readAsDataURL(file);
-  input.value='';
-});
-$('poster-grid-btn').addEventListener('click',()=>setView('grid'));
-$('poster-list-btn').addEventListener('click',()=>setView('list'));
-$('poster-lang-en').addEventListener('click',()=>setLang('en'));
-$('poster-lang-id').addEventListener('click',()=>setLang('id'));
-window.addEventListener('mdw-language-change',e=>setLang(e.detail?.lang||'en'));
-window.addEventListener('mdw-account-updated',()=>cards());
-window.addEventListener('mdw-shared-posters-loaded',()=>cards());
-setView(view);setLang(lang);cards();
-let cardsUpdateQueued=false;
-const mo=new MutationObserver(records=>{
-  // Ignore poster-frame internals: cards() itself inserts images and labels.
-  // Re-running cards() for those mutations repeatedly reset image sources,
-  // which looked like the page/posters were refreshing over and over.
-  const relevant=records.some(record=>{
-    const target=record.target.nodeType===1?record.target:record.target.parentElement;
-    if(target?.closest?.('.poster-frame'))return false;
-    const changed=[...record.addedNodes,...record.removedNodes];
-    return changed.some(node=>{
-      if(node.nodeType!==1)return false;
-      return node.matches?.('.tk,.tks')||node.querySelector?.('.tk,.tks');
-    });
-  });
-  if(!relevant||cardsUpdateQueued)return;
-  cardsUpdateQueued=true;
-  requestAnimationFrame(()=>{cardsUpdateQueued=false;cards()});
-});
-mo.observe(list,{childList:true,subtree:true});
-help.textContent=lang==='id'?'Poster dicari dari Wikipedia bahasa Indonesia. Jika tidak tersedia, poster dapat kosong.':'Posters are searched on English Wikipedia. Some titles may not have an available image.';
-})();</script>
 
 </body>
 </html>
