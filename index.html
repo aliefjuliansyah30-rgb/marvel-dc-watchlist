@@ -3005,10 +3005,26 @@ async function init(){
           user=data.session.user;updateAccountUI();
           await loadAccountProgress();
         }else say('Belum login · progres tersimpan di browser ini.');
-        client.auth.onAuthStateChange(async(event,session)=>{
-          if(event==='SIGNED_OUT'){user=null;updateAccountUI();say('Logout berhasil.');return}
+        // Keep Supabase auth callbacks synchronous. Awaiting database requests
+        // inside onAuthStateChange can hold the auth lock and leave login pending.
+        client.auth.onAuthStateChange((event,session)=>{
+          if(event==='SIGNED_OUT'){
+            user=null;updateAccountUI();say('Logout berhasil.');
+            return;
+          }
           if(session&&(!user||user.id!==session.user.id)){
-            user=session.user;updateAccountUI();await loadAccountProgress();await loadSharedPosters();
+            user=session.user;
+            updateAccountUI();
+            say('Login berhasil · memuat progres dan poster…');
+            setTimeout(async()=>{
+              try{
+                await loadAccountProgress();
+                await loadSharedPosters();
+                say('Login berhasil · progres dan poster siap.');
+              }catch(err){
+                say('Login berhasil, tetapi data cloud gagal dimuat. Coba refresh sekali.');
+              }
+            },0);
           }
         });
       }catch(e){say('Tidak dapat menghubungkan layanan akun. Periksa konfigurasi.')}
@@ -3152,7 +3168,8 @@ function showPoster(frame,url){
   if(!url)return;
   let img=frame.querySelector('img');
   if(!img){img=document.createElement('img');img.alt='Poster '+(frame.dataset.title||'film');img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';frame.appendChild(img)}
-  img.src=url;
+  const nextSrc=String(url);
+  if(img.getAttribute('src')!==nextSrc)img.src=nextSrc;
   img.onload=()=>frame.classList.add('has-poster');
   img.onerror=()=>{img.remove();frame.classList.remove('has-poster')};
 }
@@ -3352,7 +3369,24 @@ window.addEventListener('mdw-language-change',e=>setLang(e.detail?.lang||'en'));
 window.addEventListener('mdw-account-updated',()=>cards());
 window.addEventListener('mdw-shared-posters-loaded',()=>cards());
 setView(view);setLang(lang);cards();
-const mo=new MutationObserver(()=>cards());
+let cardsUpdateQueued=false;
+const mo=new MutationObserver(records=>{
+  // Ignore poster-frame internals: cards() itself inserts images and labels.
+  // Re-running cards() for those mutations repeatedly reset image sources,
+  // which looked like the page/posters were refreshing over and over.
+  const relevant=records.some(record=>{
+    const target=record.target.nodeType===1?record.target:record.target.parentElement;
+    if(target?.closest?.('.poster-frame'))return false;
+    const changed=[...record.addedNodes,...record.removedNodes];
+    return changed.some(node=>{
+      if(node.nodeType!==1)return false;
+      return node.matches?.('.tk,.tks')||node.querySelector?.('.tk,.tks');
+    });
+  });
+  if(!relevant||cardsUpdateQueued)return;
+  cardsUpdateQueued=true;
+  requestAnimationFrame(()=>{cardsUpdateQueued=false;cards()});
+});
 mo.observe(list,{childList:true,subtree:true});
 help.textContent=lang==='id'?'Poster dicari dari Wikipedia bahasa Indonesia. Jika tidak tersedia, poster dapat kosong.':'Posters are searched on English Wikipedia. Some titles may not have an available image.';
 })();</script>
