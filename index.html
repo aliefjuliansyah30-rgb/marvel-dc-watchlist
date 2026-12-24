@@ -2823,15 +2823,28 @@ $('ca-signup').addEventListener('click',async()=>{
 });
 $('ca-logout').addEventListener('click',async()=>{
   if(!client)return;
-  say('Menyimpan progres sebelum logout…');
-  const savedOK=await syncToCloud();
-  if(savedOK===false){say('Logout dibatalkan karena progres belum berhasil disimpan. Coba lagi saat koneksi stabil.');return}
+  const logoutButton=$('ca-logout');
+  logoutButton.disabled=true;
+  say('Mencoba menyimpan progres…');
+  let savedOK=false;
+  try{
+    savedOK=await syncToCloud();
+  }catch(e){
+    savedOK=false;
+  }
+
+  // Logout must remain possible even if cloud saving fails.
+  // Keep localStorage intact so the user's current device progress is not erased.
   const {error}=await client.auth.signOut();
+  logoutButton.disabled=false;
   if(error){say('Logout gagal: '+error.message);return}
   user=null;
-  try{localStorage.removeItem(STORE)}catch(e){}
-  updateAccountUI();say('Logout berhasil. Memuat ulang watchlist…');
-  location.reload();
+  updateAccountUI();
+  if(savedOK){
+    say('Logout berhasil. Progres sudah tersimpan di cloud.');
+  }else{
+    say('Logout berhasil, tetapi cloud belum berhasil menyimpan progres. Data lokal di perangkat ini tetap dipertahankan.');
+  }
 });
 
 // Intercept the app's existing localStorage save without changing its watchlist logic.
