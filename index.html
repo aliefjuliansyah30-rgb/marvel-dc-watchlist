@@ -1724,6 +1724,19 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
   .embers,.dc-rain{animation:none!important}
 }
 </style>
+<style>
+.feature-hub{margin:28px auto 30px;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);backdrop-filter:blur(16px);box-shadow:var(--card-shadow)}
+.feature-heading{margin-bottom:15px}.feature-heading h2{font:32px/1 var(--display);margin:5px 0}.feature-heading p{font-size:12px;color:var(--muted);margin:0}
+.feature-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px}.feature-tabs button{white-space:nowrap;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:999px;padding:8px 12px;font-size:11px;font-weight:800}
+.feature-tabs button[aria-selected=true]{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-text)}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}.feature-card{border:1px solid var(--line);background:var(--surface-2);border-radius:14px;padding:13px;min-width:0}
+.feature-card h3{font-size:14px;margin:0 0 5px}.feature-card p{font-size:11px;color:var(--muted);margin:4px 0;line-height:1.55}.feature-meta{font:10px var(--mono);color:var(--faint);margin-bottom:7px}
+.feature-card a,.feature-card button{display:inline-flex;margin:7px 6px 0 0;padding:7px 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--fg);font-size:10px;font-weight:800;text-decoration:none}
+.feature-card input,.feature-card textarea{width:100%;margin-top:7px;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:12px var(--body)}
+.feature-empty{padding:20px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px}.feature-note{font-size:10px;color:var(--faint);margin:12px 0 0;line-height:1.5}
+.feature-character-list{display:flex;flex-wrap:wrap;gap:7px}.feature-character-list button{border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--fg);padding:7px 10px;font-size:11px}
+@media(max-width:600px){.feature-hub{padding:13px;margin-top:20px}.feature-heading h2{font-size:27px}.feature-tabs button{padding:8px 10px}}
+</style>
 </head>
 <body>
 
@@ -1994,7 +2007,12 @@ code{font-family:var(--mono);font-size:.92em;padding:1px 5px;border-radius:5px;b
     <div class="chips" id="cd" role="group" aria-label="Lompat ke dekade"></div>
   </div>
 </section>
-
+<section class="in feature-hub" id="feature-hub">
+ <div class="feature-heading"><div><span class="detail-kicker">MARVEL × DC EXTRAS</span><h2>Explore Universe</h2><p>Kalender, timeline, koleksi, riwayat, dan referensi tontonan.</p></div></div>
+ <div class="feature-tabs" role="tablist" aria-label="Fitur watchlist">
+  <button type="button" data-feature="calendar" aria-selected="true">Release Calendar</button><button type="button" data-feature="timeline" aria-selected="false">Timeline</button><button type="button" data-feature="favorites" aria-selected="false">Favorites</button><button type="button" data-feature="history" aria-selected="false">Watch History</button><button type="button" data-feature="characters" aria-selected="false">Characters</button><button type="button" data-feature="streaming" aria-selected="false">Where to Watch</button><button type="button" data-feature="trailers" aria-selected="false">Trailers</button><button type="button" data-feature="updates" aria-selected="false">Update Log</button>
+ </div><div class="feature-content" id="feature-content" aria-live="polite"></div>
+</section>
 <div class="in rl" id="rl">
   <span id="rc">Menampilkan 429 judul</span>
   <div class="rl-actions">
@@ -2347,7 +2365,7 @@ async function showDetail(r){
   const uni=r.u==='m'?'MARVEL':'DC';
   const seasonMatch=r.t.match(/\s*[—–-]\s*Season\s+(\d+)$/i);
   const baseTitle=r.t.replace(/\s*[—–-]\s*Season\s+\d+$/i,'').trim();
-  content.innerHTML='<button class="detail-back" type="button" data-act="detail-back">← Kembali ke watchlist</button><div class="detail-kicker">'+uni+' UNIVERSE · '+esc(r.f)+'</div><h1 class="detail-title">'+esc(r.t)+'</h1><div class="detail-meta"><div><small>Tanggal rilis</small><strong>'+esc(r.d||'Belum tersedia')+'</strong></div><div><small>Durasi</small><strong>'+esc(r.r||'Belum tersedia')+'</strong></div><div><small>Kontinuitas</small><strong>'+esc(r.k)+'</strong></div></div><section class="detail-panel"><h3>Sinopsis / Synopsis</h3><div class="detail-syn-block"><div class="detail-lang">Bahasa Indonesia</div><p class="detail-loading" id="detail-synopsis-id">Mencari sinopsis…</p></div><div class="detail-syn-block"><div class="detail-lang">English</div><p class="detail-loading" id="detail-synopsis-en">Finding synopsis…</p></div></section><section class="detail-panel"><h3>Aktor & Aktris / Cast</h3><div class="detail-cast" id="detail-cast"><span class="detail-loading">Memuat daftar pemeran…</span></div><p class="detail-loading" id="detail-cast-note" style="margin-top:9px">Pemeran utama yang tercantum pada sumber referensi; susunan dapat berbeda antar-musim.</p></section><section class="detail-panel"><h3>Informasi watchlist</h3><div class="detail-poster-row"><img class="detail-poster" id="detail-poster" alt="Poster '+esc(r.t)+'" hidden><div class="detail-poster-copy"><p>'+esc(r.c)+' · '+esc(r.f)+' · '+esc(r.s)+'</p><p class="detail-loading" id="detail-poster-note" style="margin-top:8px">Poster referensi akan ditampilkan jika tersedia.</p></div></div></section><section class="detail-panel"><h3>Sumber & referensi</h3><p id="detail-source" class="detail-loading">Sumber akan ditampilkan setelah data ditemukan. Tanggal dan durasi mengikuti data katalog watchlist.</p></section>';
+  content.innerHTML='<button class="detail-back" type="button" data-act="detail-back">← Kembali ke watchlist</button><div class="detail-kicker">'+uni+' UNIVERSE · '+esc(r.f)+'</div><h1 class="detail-title">'+esc(r.t)+'</h1><div class="detail-meta"><div><small>Tanggal rilis</small><strong>'+esc(r.d||'Belum tersedia')+'</strong></div><div><small>Durasi</small><strong>'+esc(r.r||'Belum tersedia')+'</strong></div><div><small>Kontinuitas</small><strong>'+esc(r.k)+'</strong></div></div><section class="detail-panel"><h3>Sinopsis / Synopsis</h3><div class="detail-syn-block"><div class="detail-lang">Bahasa Indonesia</div><p class="detail-loading" id="detail-synopsis-id">Mencari sinopsis…</p></div><div class="detail-syn-block"><div class="detail-lang">English</div><p class="detail-loading" id="detail-synopsis-en">Finding synopsis…</p></div></section><section class="detail-panel"><h3>Aktor & Aktris / Cast</h3><div class="detail-cast" id="detail-cast"><span class="detail-loading">Memuat daftar pemeran…</span></div><p class="detail-loading" id="detail-cast-note" style="margin-top:9px">Pemeran utama yang tercantum pada sumber referensi; susunan dapat berbeda antar-musim.</p></section><section class="detail-panel"><h3>Where to Watch · Legal</h3><p>Periksa ketersediaan legal di Indonesia melalui <a class="pl" href="https://www.justwatch.com/id/search?q='+encodeURIComponent(r.t)+'" target="_blank" rel="noopener noreferrer">JustWatch Indonesia ↗</a>. Ketersediaan layanan dapat berubah dan perlu dicek langsung.</p><p style="margin-top:8px"><a class="pl" href="https://www.youtube.com/results?search_query='+encodeURIComponent(r.t+' '+r.y+' official trailer')+'" target="_blank" rel="noopener noreferrer">Cari trailer resmi di YouTube ↗</a></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="pl" type="button" data-act="favorite-toggle" data-favorite-toggle="'+esc(r.i)+'">'+(featureData.favorites.includes(r.i)?'Hapus favorit':'Tambah favorit')+'</button><button class="pl" type="button" data-act="rate-open" data-rate-open="'+esc(r.i)+'">Rating & review</button></div><div id="rating-editor" hidden><label class="detail-lang" for="rating-value">Rating pribadi (1–10)</label><input id="rating-value" type="number" min="1" max="10" value="'+(featureData.ratings[r.i]?.rating||'')+'" style="width:100%;padding:10px;border-radius:9px;background:var(--surface-2);color:var(--fg);border:1px solid var(--line)"><textarea id="rating-review" rows="3" placeholder="Catatan setelah menonton…" style="width:100%;margin-top:8px;padding:10px;border-radius:9px;background:var(--surface-2);color:var(--fg);border:1px solid var(--line)">'+esc(featureData.ratings[r.i]?.review||'')+'</textarea><button class="pl" type="button" data-act="rating-save" data-rating-save="'+esc(r.i)+'">Simpan rating</button></div></section><section class="detail-panel"><h3>Informasi watchlist</h3><div class="detail-poster-row"><img class="detail-poster" id="detail-poster" alt="Poster '+esc(r.t)+'" hidden><div class="detail-poster-copy"><p>'+esc(r.c)+' · '+esc(r.f)+' · '+esc(r.s)+'</p><p class="detail-loading" id="detail-poster-note" style="margin-top:8px">Poster referensi akan ditampilkan jika tersedia.</p></div></div></section><section class="detail-panel"><h3>Sumber & referensi</h3><p id="detail-source" class="detail-loading">Sumber akan ditampilkan setelah data ditemukan. Tanggal dan durasi mengikuti data katalog watchlist.</p></section>';
   const cacheKey='mdw_detail_v3_'+r.i;
   let cached=null;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch(e){}
@@ -2467,6 +2485,7 @@ function copyText(str,okMsg){
 function toggle(k,quiet){
   const r=byKey[k],was=isOn(r);
   saved[k]=!was;persist();
+  if(!was){featureData.history=featureData.history.filter(h=>h.i!==k);featureData.history.push({i:k,at:new Date().toISOString()});saveFeatureData();}
   const el=document.getElementById('t-'+k);
   if(el){
     el.classList.toggle('on',!was);
@@ -2635,6 +2654,9 @@ function act(a){
   else if(k==='help')openSheet(helpHTML());
   else if(k==='copy')copyCode();
   else if(k==='copy-title')copyText(a.dataset.title,'Judul disalin: '+a.dataset.title);
+  else if(k==='favorite-toggle'){const id=a.dataset.favoriteToggle;featureData.favorites=featureData.favorites.includes(id)?featureData.favorites.filter(x=>x!==id):[...featureData.favorites,id];saveFeatureData();showDetail(byKey[id]);}
+  else if(k==='rate-open'){$('#rating-editor').hidden=false;}
+  else if(k==='rating-save'){const id=a.dataset.ratingSave;const rating=Math.max(1,Math.min(10,Number($('#rating-value').value)||0));featureData.ratings[id]={rating,review:$('#rating-review').value.trim()};saveFeatureData();toast('Rating dan review disimpan.');}
   else if(k==='copy-social')copyText(a.dataset.handle,'Username '+a.dataset.plat+' '+a.dataset.handle+' disalin!');
   else if(k==='restore')restore();
   else if(k==='reset')resetAll(a);
@@ -2695,7 +2717,34 @@ window.addEventListener('scroll',()=>{
   });
 },{passive:true});
 
-if(window.__DATA__&&window.__DATA__.length)boot(window.__DATA__);
+
+const FEATURE_STORE='mdw_feature_data_v1';
+let featureData={favorites:[],ratings:{},history:[]};
+try{featureData={...featureData,...JSON.parse(localStorage.getItem(FEATURE_STORE)||'{}')}}catch(e){}
+function saveFeatureData(){try{localStorage.setItem(FEATURE_STORE,JSON.stringify(featureData))}catch(e){}}
+function fCard(r,extra=''){return '<article class="feature-card"><div class="feature-meta">'+r.y+' · '+(r.u==='m'?'MARVEL':'DC')+' · '+esc(r.g)+'</div><h3>'+esc(r.t)+'</h3><p>'+esc(r.k)+'</p>'+extra+'</article>'}
+function renderFeature(tab){
+ document.querySelectorAll('[data-feature]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.feature===tab)));
+ const root=$('#feature-content');if(!root)return;
+ const upcoming=R.filter(r=>r.up||r.y>=2027).sort((a,b)=>a.y-b.y||a.t.localeCompare(b.t));
+ if(tab==='calendar')root.innerHTML='<div class="feature-grid">'+upcoming.map(r=>fCard(r,'<p>'+esc(r.d||('Tahun '+r.y))+'</p><p>'+esc(r.s||'Status belum diverifikasi')+'</p>')).join('')+'</div><p class="feature-note">Jadwal berdasarkan katalog. Tanggal yang belum diumumkan tidak ditebak; selalu verifikasi ke studio/distributor.</p>';
+ if(tab==='timeline'){const ys=[...new Set(R.map(r=>r.y))].sort((a,b)=>a-b);root.innerHTML='<div class="feature-grid">'+ys.map(y=>'<article class="feature-card"><div class="feature-meta">TIMELINE · '+y+'</div><h3>'+R.filter(r=>r.y===y).length+' judul</h3><p>'+R.filter(r=>r.y===y).slice(0,5).map(r=>esc(r.t)).join(' · ')+'</p><button type="button" data-feature-year="'+y+'">Lihat tahun ini</button></article>').join('')+'</div><p class="feature-note">Berdasarkan tahun rilis katalog, bukan urutan kronologis cerita.</p>'}
+ if(tab==='favorites'){const list=featureData.favorites.map(k=>byKey[k]).filter(Boolean);root.innerHTML=list.length?'<div class="feature-grid">'+list.map(r=>fCard(r,'<button type="button" data-fav-remove="'+r.i+'">Hapus favorit</button><button type="button" data-open-title="'+r.i+'">Informasi</button>')).join('')+'</div>':'<div class="feature-empty">Belum ada favorit. Tambahkan dari halaman informasi judul.</div>'}
+ if(tab==='history'){const list=featureData.history.map(h=>({h,r:byKey[h.i]})).filter(x=>x.r);root.innerHTML=list.length?'<div class="feature-grid">'+list.slice().reverse().map(({h,r})=>fCard(r,'<p>Ditandai ditonton: '+new Date(h.at).toLocaleString('id-ID')+'</p>')).join('')+'</div>':'<div class="feature-empty">Riwayat muncul saat judul ditandai sudah ditonton.</div>'}
+ if(tab==='characters'){const chars=new Map();R.forEach(r=>String(r.c||'').split(/\s*(?:,|\/|;|\band\b|\bwith\b)\s*/i).map(x=>x.trim()).filter(x=>x.length>2&&x.length<55).forEach(x=>{if(!chars.has(x))chars.set(x,[]);chars.get(x).push(r.i)}));root.innerHTML='<div class="feature-character-list">'+[...chars.keys()].sort((a,b)=>a.localeCompare(b)).map(c=>'<button type="button" data-character="'+esc(c)+'">'+esc(c)+' ('+chars.get(c).length+')</button>').join('')+'</div><p class="feature-note">Direktori disusun dari kolom karakter/tim pada katalog; beberapa entri berisi lebih dari satu karakter.</p>'}
+ if(tab==='streaming')root.innerHTML='<div class="feature-grid">'+R.filter(r=>!r.up).map(r=>fCard(r,'<a href="https://www.justwatch.com/id/search?q='+encodeURIComponent(r.t)+'" target="_blank" rel="noopener noreferrer">Cek layanan legal ↗</a>')).join('')+'</div><p class="feature-note">JustWatch membantu menemukan penyedia legal di Indonesia. Hasil pencarian bukan jaminan judul tersedia; cek halaman layanan sebelum menonton.</p>';
+ if(tab==='trailers')root.innerHTML='<div class="feature-grid">'+R.filter(r=>!r.up).map(r=>fCard(r,'<a href="https://www.youtube.com/results?search_query='+encodeURIComponent(r.t+' '+r.y+' official trailer')+'" target="_blank" rel="noopener noreferrer">Cari trailer resmi ↗</a>')).join('')+'</div><p class="feature-note">Tautan membuka hasil pencarian. Pastikan memilih kanal studio atau distributor resmi.</p>';
+ if(tab==='updates')root.innerHTML='<div class="feature-grid"><article class="feature-card"><div class="feature-meta">25 DES 2026</div><h3>Database</h3><p>Dynamic Duo (2028) ditambahkan sebagai pengecualian animasi.</p></article><article class="feature-card"><div class="feature-meta">25 DES 2026</div><h3>Fitur</h3><p>Release Calendar, Timeline, Favorites, Watch History, Character Directory, dan Update Log ditambahkan.</p></article><article class="feature-card"><div class="feature-meta">SETIAP TANGGAL 1</div><h3>Jadwal pemeriksaan</h3><p>Pembaruan bulanan direncanakan setiap tanggal 1. Admin tetap perlu melakukan riset dan menerbitkan file baru.</p></article></div><p class="feature-note">Update log mencatat perubahan yang diterapkan, bukan proses pembaruan otomatis.</p>';
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-feature]');if(t){renderFeature(t.dataset.feature);return}
+ const y=e.target.closest('[data-feature-year]');if(y){st.u='all';st.g='';st.s='';st.k='';st.q=y.dataset.featureYear;$('#q').value=st.q;afterFilter(true);return}
+ const c=e.target.closest('[data-character]');if(c){st.u='all';st.g='';st.s='';st.k='';st.q=c.dataset.character;$('#q').value=st.q;afterFilter(true);return}
+ const rm=e.target.closest('[data-fav-remove]');if(rm){featureData.favorites=featureData.favorites.filter(k=>k!==rm.dataset.favRemove);saveFeatureData();renderFeature('favorites');return}
+ const op=e.target.closest('[data-open-title]');if(op){const r=byKey[op.dataset.openTitle];if(r)showDetail(r);return}
+});
+
+if(window.__DATA__&&window.__DATA__.length){boot(window.__DATA__);renderFeature('calendar');}
 else $('#list').innerHTML='<p class="empty">Data daftar tidak ditemukan.</p>';
 })();
 </script>
@@ -2749,7 +2798,11 @@ $('ca-open').addEventListener('click',()=>wrap.classList.toggle('open'));
 document.addEventListener('click',e=>{if(!wrap.contains(e.target))wrap.classList.remove('open')});
 
 function localProgress(){
-  try{return JSON.parse(localStorage.getItem(STORE)||'{}')||{}}
+  try{const p=JSON.parse(localStorage.getItem(STORE)||'{}')||{};delete p.__features;return p}
+  catch(e){return {}}
+}
+function localFeatureData(){
+  try{return JSON.parse(localStorage.getItem('mdw_feature_data_v1')||'{}')||{}}
   catch(e){return {}}
 }
 function updateAccountUI(){
@@ -2760,7 +2813,7 @@ function updateAccountUI(){
 }
 async function syncToCloud(){
   if(!client||!user||suppress)return;
-  const progress=localProgress();
+  const progress={...localProgress(),__features:localFeatureData()};
   const {error}=await client.from('watchlist_progress').upsert({
     user_id:user.id,progress,updated_at:new Date().toISOString()
   },{onConflict:'user_id'});
@@ -2779,16 +2832,24 @@ async function loadAccountProgress(){
     .select('progress').eq('user_id',user.id).maybeSingle();
   if(error){say('Gagal mengambil progres: '+error.message);return}
   if(data&&data.progress&&typeof data.progress==='object'){
-    const remoteJSON=JSON.stringify(data.progress);
+    const remote={...data.progress};
+    const remoteFeatures=remote.__features||null;
+    delete remote.__features;
+    const remoteJSON=JSON.stringify(remote);
     const localJSON=JSON.stringify(localProgress());
-    if(remoteJSON!==localJSON){
+    const localFeatures=JSON.stringify(localFeatureData());
+    const remoteFeaturesJSON=JSON.stringify(remoteFeatures||{});
+    const featuresDiffer=remoteFeaturesJSON!==localFeatures;
+    if(remoteJSON!==localJSON||featuresDiffer){
       suppress=true;
-      try{localStorage.setItem(STORE,remoteJSON);}
-      finally{suppress=false}
-      say('Progres akun berhasil dimuat. Memuat ulang watchlist…');
+      try{
+        localStorage.setItem(STORE,remoteJSON);
+        if(remoteFeatures)localStorage.setItem('mdw_feature_data_v1',remoteFeaturesJSON);
+      }finally{suppress=false}
+      say('Progres dan data personal berhasil dimuat dari cloud. Memuat ulang…');
       location.reload();
     }else{
-      say('Progres akun sudah tersinkron.');
+      say('Watchlist, favorit, rating, review, dan riwayat sudah tersinkron.');
     }
   }else{
     await syncToCloud();
@@ -2869,7 +2930,7 @@ $('ca-logout').addEventListener('click',async()=>{
 const originalSet=Storage.prototype.setItem;
 Storage.prototype.setItem=function(key,value){
   const result=originalSet.call(this,key,value);
-  if(key===STORE&&user&&!suppress)scheduleSync();
+  if((key===STORE||key==='mdw_feature_data_v1')&&user&&!suppress)scheduleSync();
   return result;
 };
 window.addEventListener('beforeunload',()=>{if(user&&syncTimer)clearTimeout(syncTimer)});
