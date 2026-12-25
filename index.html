@@ -3996,7 +3996,7 @@ html,body{transition:none!important}
       </button>
     </div>
     <div class="ft-meta">
-      <p>Progres tersimpan otomatis di browser perangkat ini dan tidak dikirim ke server mana pun.</p>
+      <p>Progres hanya tersedia setelah login dan disimpan di Cloud Save akun Supabase.</p>
       <p>Tanggal dan durasi bersumber dari katalog publik. Data yang belum pasti ditulis “belum terverifikasi”.</p>
     </div>
     <p class="credit">Designed &amp; Coded by <strong>Alief Juliansyah</strong> (Alijul) · Marvel × DC Watchlist</p>
@@ -4028,10 +4028,12 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+window.__MDW_CLOUD_USER_ACTIVE=false;
 let saved={};
-try{saved=JSON.parse(localStorage.getItem(STORE)||'{}')||{}}catch(e){saved={}}
+// Cloud-first privacy: never restore watchlist progress from this browser.
+try{localStorage.removeItem(STORE)}catch(e){}
 try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){$('#warn').hidden=false}
-const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify(saved))}catch(e){}};
+const persist=()=>{if(!window.__MDW_CLOUD_USER_ACTIVE){saved={};return;}try{localStorage.setItem(STORE,JSON.stringify(saved))}catch(e){}};
 
 /* Theme handling (dark default cinematic; toggleable to light) */
 const SUN_ICO='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
@@ -4657,9 +4659,9 @@ window.addEventListener('scroll',()=>{
 
 
 const FEATURE_STORE='mdw_feature_data_v1';
-let featureData={favorites:[],ratings:{},history:[]};
-try{featureData={...featureData,...JSON.parse(localStorage.getItem(FEATURE_STORE)||'{}')}}catch(e){}
-function saveFeatureData(){try{localStorage.setItem(FEATURE_STORE,JSON.stringify(featureData))}catch(e){}}
+let featureData={favorites:[],ratings:{},history:[],collections:{}};
+try{localStorage.removeItem(FEATURE_STORE)}catch(e){}
+function saveFeatureData(){if(!window.__MDW_CLOUD_USER_ACTIVE){featureData={favorites:[],ratings:{},history:[],collections:{}};return;}try{localStorage.setItem(FEATURE_STORE,JSON.stringify(featureData))}catch(e){}}
 function fCard(r,extra=''){return '<article class="feature-card"><div class="feature-meta">'+r.y+' · '+(r.u==='m'?'MARVEL':'DC')+' · '+esc(r.g)+'</div><h3>'+esc(r.t)+'</h3><p>'+esc(r.k)+'</p>'+extra+'</article>'}
 function safeCountProgress(){try{const p=JSON.parse(localStorage.getItem('marvel_dc_watchlist_v1')||'{}');return Object.values(p).filter(v=>v===true||v===1||v==='1').length}catch(e){return 0}}
 
@@ -4886,14 +4888,14 @@ else $('#list').innerHTML='<p class="empty">Data daftar tidak ditemukan.</p>';
       <p>Login sebagai<br><span class="ca-email" id="ca-user-email"></span></p>
       <div class="ca-actions"><button type="button" class="secondary" id="ca-logout">Logout</button></div>
     </div>
-    <p class="ca-status" id="ca-status" role="status">Belum login · progres tetap tersimpan lokal.</p>
+    <p class="ca-status" id="ca-status" role="status">Belum login · progres dimulai dari 0. Login untuk mengakses Cloud Save.</p>
   </section>
 </div>
 <script>
 (function(){
 'use strict';
-const SUPABASE_URL='https://songrsdcfotyamsdtepd.supabase.co';
-const SUPABASE_KEY='sb_publishable_OrAlzeIwkyBnssYTkhJYMA_gATkFoPZ';
+const SUPABASE_URL='https://wluixryxxejfzcibrbih.supabase.co';
+const SUPABASE_KEY='sb_publishable_8Yx9cfYPZAaDFH55W6O_9w_Uwm1t3V6';
 const STORE='marvel_dc_watchlist_v1';
 const $=id=>document.getElementById(id);
 const wrap=$('cloud-auth'), status=$('ca-status');
@@ -5006,7 +5008,7 @@ async function loadAccountProgress(){
     }
   }catch(error){
     if(requestId===accountRequestId&&user?.id===accountId){
-      say('Pengambilan progres timeout/gagal. Data lokal tetap aman; coba buka kembali panel akun atau login ulang.');
+      say('Pengambilan progres gagal atau timeout. Tidak ada progres browser yang digunakan. Coba lagi setelah koneksi stabil.');
     }
     console.warn('Cloud load:',error);
   }finally{
@@ -5032,11 +5034,18 @@ async function init(){
           loadingUserId=null;
           user=null;
           updateAccountUI();
-          say('Logout berhasil.');
+          window.__MDW_CLOUD_USER_ACTIVE=false;
+          suppress=true;
+          try{localStorage.removeItem(STORE);localStorage.removeItem('mdw_feature_data_v1')}finally{suppress=false}
+          saved={};
+          featureData={favorites:[],ratings:{},history:[],collections:{}};
+          try{renderList();stats();}catch(e){}
+          say('Logout berhasil. Login diperlukan untuk melihat dan menyimpan progres.');
           return;
         }
         if(session&&(!user||user.id!==session.user.id)){
           user=session.user;
+          window.__MDW_CLOUD_USER_ACTIVE=true;
           updateAccountUI();
           // Defer network work outside the auth callback to avoid blocking auth.
           setTimeout(()=>loadAccountProgress(),0);
@@ -5048,15 +5057,22 @@ async function init(){
     const session=sessionResult.data?.session;
     if(session){
       user=session.user;
+      window.__MDW_CLOUD_USER_ACTIVE=true;
       updateAccountUI();
       await loadAccountProgress();
     }else{
       user=null;
+      window.__MDW_CLOUD_USER_ACTIVE=false;
+      suppress=true;
+      try{localStorage.removeItem(STORE);localStorage.removeItem('mdw_feature_data_v1')}finally{suppress=false}
+      saved={};
+      featureData={favorites:[],ratings:{},history:[],collections:{}};
       updateAccountUI();
-      say('Belum login · progres tersimpan di browser ini.');
+      try{renderList();stats();}catch(e){}
+      say('Belum login · progres, favorit, rating, dan koleksi dimulai dari 0. Login untuk menyinkronkan.');
     }
   }catch(e){
-    say((e.message||'Tidak dapat menghubungkan layanan akun.')+' Progres lokal tetap tersedia.');
+    say((e.message||'Tidak dapat menghubungkan layanan akun.')+' Login diperlukan; progres browser tidak digunakan.');
     console.warn('Cloud account initialization:',e);
   }
 }
@@ -5083,6 +5099,7 @@ $('ca-signup').addEventListener('click',async()=>{
   const {data,error}=await client.auth.signUp({email,password});
   if(error){say('Pendaftaran gagal: '+error.message);return}
   if(!data.session)say('Pendaftaran berhasil. Cek email untuk konfirmasi, lalu login.');
+  else say('Akun dibuat. Mengambil progres cloud…');
   // If confirmation is disabled, the auth state listener handles activation.
 
 });
@@ -5099,16 +5116,20 @@ $('ca-logout').addEventListener('click',async()=>{
   }
 
   // Logout must remain possible even if cloud saving fails.
-  // Keep localStorage intact so the user's current device progress is not erased.
+  // Do not retain signed-out progress in browser storage.
   const {error}=await client.auth.signOut();
   logoutButton.disabled=false;
   if(error){say('Logout gagal: '+error.message);return}
   user=null;
+  window.__MDW_CLOUD_USER_ACTIVE=false;
+  suppress=true;try{localStorage.removeItem(STORE);localStorage.removeItem('mdw_feature_data_v1')}finally{suppress=false}
+  saved={};featureData={favorites:[],ratings:{},history:[],collections:{}};
+  try{renderList();stats();}catch(e){}
   updateAccountUI();
   if(savedOK){
     say('Logout berhasil. Progres sudah tersimpan di cloud.');
   }else{
-    say('Logout berhasil, tetapi cloud belum berhasil menyimpan progres. Data lokal di perangkat ini tetap dipertahankan.');
+    say('Logout berhasil, tetapi cloud belum berhasil menyimpan progres. Progres tidak disimpan di browser saat logout.');
   }
 });
 
