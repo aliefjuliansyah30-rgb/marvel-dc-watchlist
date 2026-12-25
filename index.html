@@ -4851,6 +4851,26 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__md
 
 if(window.__DATA__&&window.__DATA__.length){boot(window.__DATA__);renderFeature('calendar');}
 else $('#list').innerHTML='<p class="empty">Data daftar tidak ditemukan.</p>';
+
+// Explicit bridge: Cloud Save runs in a separate IIFE and must not access
+// the app's private lexical variables directly.
+window.__mdwAppBridge = {
+  getProgress(){ return saved; },
+  getFeatures(){ return featureData; },
+  setState(progress, features){
+    saved = progress && typeof progress === 'object' ? progress : {};
+    featureData = features && typeof features === 'object'
+      ? features : {favorites:[],ratings:{},history:[],collections:{}};
+  },
+  render(){
+    renderList();
+    stats();
+    try {
+      const active=document.querySelector('[data-feature][aria-selected="true"]');
+      if(active) renderFeature(active.dataset.feature);
+    } catch(e) { console.warn('Feature refresh:', e); }
+  }
+};
 })();
 </script>
 
@@ -4896,6 +4916,8 @@ const SUPABASE_URL='https://wluixryxxejfzcibrbih.supabase.co';
 const SUPABASE_KEY='sb_publishable_8Yx9cfYPZAaDFH55W6O_9w_Uwm1t3V6';
 const $=id=>document.getElementById(id);
 const wrap=$('cloud-auth'), status=$('ca-status');
+const app=window.__mdwAppBridge;
+if(!app) throw new Error('Jembatan aplikasi Cloud Save tidak tersedia.');
 let client=null,user=null,suppress=false,syncTimer=null,loadingUserId=null,requestId=0,loadedUserId=null;
 window.__mdwCloudUser=null;
 const say=t=>{if(status)status.textContent=t};
@@ -4904,11 +4926,9 @@ const withTimeout=(promise,ms,label)=>{let timer;return Promise.race([promise,ne
 $('ca-open').addEventListener('click',()=>wrap.classList.toggle('open'));
 document.addEventListener('click',e=>{if(!wrap.contains(e.target))wrap.classList.remove('open')});
 function resetInMemory(){
-  saved={};
-  featureData=emptyFeatures();
+  app.setState({},emptyFeatures());
   loadedUserId=null;
-  try{renderList();stats();}catch(e){}
-  try{const active=document.querySelector('[data-feature][aria-selected="true"]');if(active)renderFeature(active.dataset.feature)}catch(e){}
+  try{app.render()}catch(e){console.error('Render reset:',e)}
 }
 function updateAccountUI(){
   $('ca-logged-out').hidden=!!user;
@@ -4917,7 +4937,7 @@ function updateAccountUI(){
   $('ca-user-email').textContent=user?.email||'';
   window.__mdwCloudUser=user?{id:user.id,email:user.email}:null;
 }
-function currentPayload(){return {...saved,__features:featureData||emptyFeatures()}}
+function currentPayload(){return {...app.getProgress(),__features:app.getFeatures()||emptyFeatures()}}
 async function syncToCloud(){
   if(!client||!user||loadedUserId!==user.id||suppress)return false;
   const accountId=user.id,payload=currentPayload();
@@ -4945,23 +4965,22 @@ async function loadAccountProgress(targetUser){
       const remoteFeatures=remote.__features&&typeof remote.__features==='object'?remote.__features:null;
       delete remote.__features;
       suppress=true;
-      saved=remote;
-      featureData={...emptyFeatures(),...(remoteFeatures||{})};
-      featureData.favorites=Array.isArray(featureData.favorites)?featureData.favorites:[];
-      featureData.ratings=featureData.ratings&&typeof featureData.ratings==='object'?featureData.ratings:{};
-      featureData.history=Array.isArray(featureData.history)?featureData.history:[];
-      featureData.collections=featureData.collections&&typeof featureData.collections==='object'?featureData.collections:{};
+      const features={...emptyFeatures(),...(remoteFeatures||{})};
+      features.favorites=Array.isArray(features.favorites)?features.favorites:[];
+      features.ratings=features.ratings&&typeof features.ratings==='object'?features.ratings:{};
+      features.history=Array.isArray(features.history)?features.history:[];
+      features.collections=features.collections&&typeof features.collections==='object'?features.collections:{};
+      app.setState(remote,features);
       suppress=false;
       loadedUserId=accountId;
-      renderList();stats();
-      try{const active=document.querySelector('[data-feature][aria-selected="true"]');if(active)renderFeature(active.dataset.feature)}catch(e){}
+      app.render();
       say('Progres akun berhasil dimuat dari cloud.');
     }else{
       // A new account gets a cloud row containing an empty state; no browser data is imported.
-      saved={};featureData=emptyFeatures();loadedUserId=accountId;
+      app.setState({},emptyFeatures());loadedUserId=accountId;
       const ok=await syncToCloud();
       if(thisRequest!==requestId||user?.id!==accountId)return;
-      renderList();stats();say(ok?'Akun baru siap · progres dimulai dari 0.':'Akun baru: gagal membuat data awal di cloud.');
+      app.render();say(ok?'Akun baru siap · progres dimulai dari 0.':'Akun baru: gagal membuat data awal di cloud.');
     }
   }catch(e){
     if(thisRequest===requestId&&user?.id===accountId){loadedUserId=null;resetInMemory();say('Gagal memuat progres cloud: '+(e.message||'respons tidak valid')+'. Coba lagi.');}
@@ -4971,7 +4990,9 @@ async function loadAccountProgress(targetUser){
 async function activateSession(session){
   const next=session?.user||null;
   if(!next){requestId++;user=null;window.__mdwCloudUser=null;clearTimeout(syncTimer);resetInMemory();updateAccountUI();say('Belum login · login untuk mulai menyimpan progres.');return}
-  if(user?.id===next.id&&loadedUserId===next.id)return;
+  // Auth events and getSession/sign-in handlers can report the same session
+  // almost simultaneously. Do not invalidate an in-flight load for that user.
+  if(user?.id===next.id&&(loadedUserId===next.id||loadingUserId===next.id))return;
   requestId++;user=next;resetInMemory();updateAccountUI();await loadAccountProgress(next);
 }
 async function init(){
@@ -4981,7 +5002,12 @@ async function init(){
     await withTimeout(ready,12000,'Memuat library Supabase');
     if(!window.supabase?.createClient)throw new Error('Library Supabase tidak tersedia.');
     client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>activateSession(session),0)});
+    client.auth.onAuthStateChange((event,session)=>{
+      // getSession() below owns initial restoration; handling INITIAL_SESSION
+      // here as well can race with it and invalidate the first database load.
+      if(event==='INITIAL_SESSION')return;
+      setTimeout(()=>activateSession(session),0);
+    });
     const {data,error}=await withTimeout(client.auth.getSession(),10000,'Memeriksa sesi login');
     if(error)throw error;
     await activateSession(data.session);
