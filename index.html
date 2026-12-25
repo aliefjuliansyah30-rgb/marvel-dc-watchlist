@@ -3798,7 +3798,7 @@ html,body{transition:none!important}
         <strong id="tt">0 dari 429 judul · 0%</strong>
         <span id="th"></span>
       </div>
-      <p class="fine" id="tfine">Total sudah termasuk 10 judul yang belum rilis. Progres tersimpan lokal di browser kamu.</p>
+      <p class="fine" id="tfine">Total sudah termasuk 10 judul yang belum rilis. Progres tersimpan aman di akun cloud setelah login.</p>
     </div>
 
     <div class="acts">
@@ -4033,6 +4033,15 @@ let saved={};
 try{localStorage.removeItem(STORE);localStorage.removeItem('mdw_feature_data_v1')}catch(e){}
 try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){$('#warn').hidden=false}
 const persist=()=>{window.dispatchEvent(new Event('mdw:progress-change'))};
+function cloudWriteAllowed(){
+  const account=window.__mdwCloudUser;
+  return !!(account&&window.__mdwCloudReadyUserId===account.id);
+}
+function requireCloudWrite(){
+  if(cloudWriteAllowed())return true;
+  toast(window.__mdwCloudUser?'Tunggu sampai progres akun selesai dimuat.':'Login terlebih dahulu untuk mengubah progres pribadi.');
+  return false;
+}
 
 /* Theme handling (dark default cinematic; toggleable to light) */
 const SUN_ICO='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
@@ -4118,7 +4127,7 @@ function boot(data){
   const tdCount=R.filter(r=>r.u==='d').length;
   $('#tm').textContent='/'+tmCount;
   $('#td').textContent='/'+tdCount;
-  $('#tfine').textContent='Total sudah termasuk '+upCount+' judul yang belum rilis. Progres tersimpan lokal di browser kamu.';
+  $('#tfine').textContent='Total sudah termasuk '+upCount+' judul yang belum rilis. Progres tersimpan aman di akun cloud setelah login.';
   buildChips();
   syncUI();
   renderList();
@@ -4416,7 +4425,8 @@ function copyText(str,okMsg){
   }else fallback();
 }
 function toggle(k,quiet){
-  const r=byKey[k],was=isOn(r);
+  if(!requireCloudWrite())return;
+  const r=byKey[k];if(!r)return;const was=isOn(r);
   saved[k]=!was;persist();
   if(!was){featureData.history=featureData.history.filter(h=>h.i!==k);featureData.history.push({i:k,at:new Date().toISOString()});saveFeatureData();}
   const el=document.getElementById('t-'+k);
@@ -4554,6 +4564,7 @@ function copyCode(){
   copyText(ta.value,'Kode cadangan disalin');
 }
 function restore(){
+  if(!requireCloudWrite())return;
   const msg=$('#rmsg'),s=$('#rs').value.trim();
   try{
     if(s.indexOf('MDW1:')!==0)throw 0;
@@ -4568,6 +4579,7 @@ function restore(){
 }
 let resetArmed=0;
 function resetAll(btn){
+  if(!requireCloudWrite())return;
   if(!resetArmed){resetArmed=1;btn.textContent='Yakin? Ketuk sekali lagi untuk menghapus';setTimeout(()=>{resetArmed=0;if(btn.isConnected)btn.textContent='Reset semua progres'},4000);return}
   resetArmed=0;saved={};R.forEach(r=>{saved[r.i]=false});persist();renderList();stats();
   closeSheet();toast('Semua progres direset');
@@ -4587,10 +4599,10 @@ function act(a){
   else if(k==='help')openSheet(helpHTML());
   else if(k==='copy')copyCode();
   else if(k==='copy-title')copyText(a.dataset.title,'Judul disalin: '+a.dataset.title);
-  else if(k==='favorite-toggle'){const id=a.dataset.favoriteToggle;featureData.favorites=featureData.favorites.includes(id)?featureData.favorites.filter(x=>x!==id):[...featureData.favorites,id];saveFeatureData();showDetail(byKey[id]);}
+  else if(k==='favorite-toggle'){if(!requireCloudWrite())return;const id=a.dataset.favoriteToggle;featureData.favorites=featureData.favorites.includes(id)?featureData.favorites.filter(x=>x!==id):[...featureData.favorites,id];saveFeatureData();showDetail(byKey[id]);}
   else if(k==='rate-open'){$('#rating-editor').hidden=false;}
-  else if(k==='rating-save'){const id=a.dataset.ratingSave;const raw=Number($('#rating-value').value);if(!Number.isInteger(raw)||raw<1||raw>10){toast('Masukkan rating bilangan bulat 1–10.');return;}featureData.ratings[id]={rating:raw,review:$('#rating-review').value.trim()};saveFeatureData();toast('Rating dan review disimpan.');}
-  else if(k==='rating-inline-save'){const id=a.dataset.ratingId,row=a.closest('[data-rating-row]');if(!id||!row)return;const rating=Number(row.querySelector('[data-rating-value]')?.value||0);if(!Number.isInteger(rating)||rating<1||rating>10){toast('Pilih rating dari 1 sampai 10.');return;}featureData.ratings[id]={rating,review:(row.querySelector('[data-rating-review]')?.value||'').trim()};saveFeatureData();toast('Rating '+(byKey[id]?.t||'judul')+' berhasil disimpan.');}
+  else if(k==='rating-save'){if(!requireCloudWrite())return;const id=a.dataset.ratingSave;const raw=Number($('#rating-value').value);if(!Number.isInteger(raw)||raw<1||raw>10){toast('Masukkan rating bilangan bulat 1–10.');return;}featureData.ratings[id]={rating:raw,review:$('#rating-review').value.trim()};saveFeatureData();toast('Rating dan review disimpan.');}
+  else if(k==='rating-inline-save'){if(!requireCloudWrite())return;const id=a.dataset.ratingId,row=a.closest('[data-rating-row]');if(!id||!row)return;const rating=Number(row.querySelector('[data-rating-value]')?.value||0);if(!Number.isInteger(rating)||rating<1||rating>10){toast('Pilih rating dari 1 sampai 10.');return;}featureData.ratings[id]={rating,review:(row.querySelector('[data-rating-review]')?.value||'').trim()};saveFeatureData();toast('Rating '+(byKey[id]?.t||'judul')+' berhasil disimpan.');}
   else if(k==='copy-social')copyText(a.dataset.handle,'Username '+a.dataset.plat+' '+a.dataset.handle+' disalin!');
   else if(k==='restore')restore();
   else if(k==='reset')resetAll(a);
@@ -4694,7 +4706,7 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('[data-feature]');if(t){renderFeature(t.dataset.feature);return}
  const y=e.target.closest('[data-feature-year]');if(y){st.u='all';st.g='';st.s='';st.k='';st.q=y.dataset.featureYear;$('#q').value=st.q;afterFilter(true);return}
  const c=e.target.closest('[data-character]');if(c){st.u='all';st.g='';st.s='';st.k='';st.q=c.dataset.character;$('#q').value=st.q;afterFilter(true);return}
- const rm=e.target.closest('[data-fav-remove]');if(rm){featureData.favorites=featureData.favorites.filter(k=>k!==rm.dataset.favRemove);saveFeatureData();renderFeature('favorites');return}
+ const rm=e.target.closest('[data-fav-remove]');if(rm){if(!requireCloudWrite())return;featureData.favorites=featureData.favorites.filter(k=>k!==rm.dataset.favRemove);saveFeatureData();renderFeature('favorites');return}
  const op=e.target.closest('[data-open-title]');if(op){const r=byKey[op.dataset.openTitle];if(r)showDetail(r);return}
 });
 
@@ -4734,7 +4746,7 @@ function renderFeature(tab){
  else if(tab==='stats'){const s=lfStats(),pct=R.length?Math.round(s.done.length/R.length*100):0;root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">YOUR WATCHING PROFILE</div><h3>Personal Movie Statistics</h3><div class="lf-grid"><div class="lf-stat"><b>'+s.done.length+'</b><span>Judul selesai</span></div><div class="lf-stat"><b>'+pct+'%</b><span>Progres katalog</span></div><div class="lf-stat"><b>'+s.m.length+'</b><span>Marvel selesai</span></div><div class="lf-stat"><b>'+s.d.length+'</b><span>DC selesai</span></div><div class="lf-stat"><b>'+lfFmt(s.minutes)+'</b><span>Durasi diketahui</span></div><div class="lf-stat"><b>'+(s.avg?s.avg.toFixed(1)+'/10':'—')+'</b><span>Rata-rata rating</span></div></div><div class="lf-progress" style="margin-top:13px"><i style="width:'+pct+'%"></i></div><p style="margin-top:8px">Rating diberikan pada '+s.rated.length+' judul. Durasi hanya menjumlahkan '+s.known.length+' judul dengan angka menit yang tersedia; serial tanpa total durasi tidak dihitung.</p></div><div class="lf-panel"><h3>Universe yang sudah ditonton</h3><div class="lf-item"><span>Marvel</span><strong>'+s.m.length+' / '+R.filter(r=>r.u==='m').length+'</strong></div><div class="lf-item"><span>DC</span><strong>'+s.d.length+' / '+R.filter(r=>r.u==='d').length+'</strong></div></div></div>'}
  else if(tab==='comparison'){const m=R.filter(r=>r.u==='m'),d=R.filter(r=>r.u==='d'),md=m.filter(isOn).length,dd=d.filter(isOn).length,mp=m.length?Math.round(md/m.length*100):0,dp=d.length?Math.round(dd/d.length*100):0;root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">UNIVERSE FACE-OFF</div><h3>Marvel vs DC Comparison</h3><div class="lf-grid"><div class="lf-stat"><span>MARVEL</span><b>'+md+'/'+m.length+'</b><span>'+mp+'% selesai</span><div class="lf-progress"><i style="width:'+mp+'%"></i></div></div><div class="lf-stat"><span>DC</span><b>'+dd+'/'+d.length+'</b><span>'+dp+'% selesai</span><div class="lf-progress"><i style="width:'+dp+'%"></i></div></div><div class="lf-stat"><b>'+m.filter(r=>r.g==='film').length+'</b><span>Marvel · film</span></div><div class="lf-stat"><b>'+d.filter(r=>r.g==='film').length+'</b><span>DC · film</span></div><div class="lf-stat"><b>'+m.filter(r=>r.g==='serial').length+'</b><span>Marvel · serial</span></div><div class="lf-stat"><b>'+d.filter(r=>r.g==='serial').length+'</b><span>DC · serial</span></div></div><p style="margin-top:10px">Perbandingan dihitung langsung dari katalog dan status tontonan lokal, bukan penilaian kualitas kedua universe.</p></div></div>'}
  else if(tab==='planner')root.innerHTML=lfPlannerRender();
- else if(tab==='collections'){const names=Object.keys(featureData.collections);root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">YOUR PRIVATE LIBRARY</div><h3>Custom Collections</h3><p>Buat daftar pribadi, misalnya Rewatch List, Favorite Villains, atau Weekend Marathon. Koleksi hanya tersimpan pada browser ini.</p><label class="lf-muted">Nama koleksi<input id="lf-collection-name" class="lf-input" maxlength="36" placeholder="Contoh: Weekend Marathon"></label><label class="lf-muted" style="display:block;margin-top:10px">Pilih judul (gunakan Ctrl / tekan lama untuk beberapa pilihan)<select id="lf-collection-items" class="lf-input" multiple>'+R.filter(r=>!r.up).map(r=>'<option value="'+esc(r.i)+'">'+esc(r.t)+' ('+r.y+')</option>').join('')+'</select></label><button class="lf-btn lf-primary" id="lf-save-collection" type="button" style="margin-top:10px">Simpan koleksi</button></div><div class="lf-panel"><h3>Koleksi tersimpan · '+names.length+'</h3>'+(names.length?names.map(n=>'<div class="lf-item"><div><strong>'+lfEsc(n)+'</strong><div class="lf-muted">'+(featureData.collections[n]||[]).length+' judul</div></div><button class="lf-btn" type="button" data-collection-open="'+lfEsc(n)+'">Buka</button><button class="lf-btn" type="button" data-collection-delete="'+lfEsc(n)+'">Hapus</button></div>').join(''):'<p class="lf-muted">Belum ada koleksi.</p>')+'<div id="lf-collection-view"></div></div></div>'}
+ else if(tab==='collections'){const names=Object.keys(featureData.collections);root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">YOUR PRIVATE LIBRARY</div><h3>Custom Collections</h3><p>Buat daftar pribadi, misalnya Rewatch List, Favorite Villains, atau Weekend Marathon. Koleksi tersimpan di akun cloud setelah login.</p><label class="lf-muted">Nama koleksi<input id="lf-collection-name" class="lf-input" maxlength="36" placeholder="Contoh: Weekend Marathon"></label><label class="lf-muted" style="display:block;margin-top:10px">Pilih judul (gunakan Ctrl / tekan lama untuk beberapa pilihan)<select id="lf-collection-items" class="lf-input" multiple>'+R.filter(r=>!r.up).map(r=>'<option value="'+esc(r.i)+'">'+esc(r.t)+' ('+r.y+')</option>').join('')+'</select></label><button class="lf-btn lf-primary" id="lf-save-collection" type="button" style="margin-top:10px">Simpan koleksi</button></div><div class="lf-panel"><h3>Koleksi tersimpan · '+names.length+'</h3>'+(names.length?names.map(n=>'<div class="lf-item"><div><strong>'+lfEsc(n)+'</strong><div class="lf-muted">'+(featureData.collections[n]||[]).length+' judul</div></div><button class="lf-btn" type="button" data-collection-open="'+lfEsc(n)+'">Buka</button><button class="lf-btn" type="button" data-collection-delete="'+lfEsc(n)+'">Hapus</button></div>').join(''):'<p class="lf-muted">Belum ada koleksi.</p>')+'<div id="lf-collection-view"></div></div></div>'}
  else if(tab==='ratings'){root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">YOUR VERDICT</div><h3>Personal Rating & Review</h3><p>Cari judul, beri nilai 1–10, lalu tekan Simpan. Rating dan ulasan disimpan di perangkat ini.</p><input id="lf-rating-search" class="lf-input" type="search" placeholder="Cari film atau serial..." autocomplete="off"><div id="lf-rating-results" style="display:grid;gap:10px;margin-top:12px"></div></div></div>';lfRenderRatingRows('')}
  else if(tab==='order'){root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">WATCH ORDER BUILDER</div><h3>Alternate Watch Order</h3><p>Pilih urutan alternatif. Urutan kronologis cerita tidak dibuat otomatis karena kontinuitas dan tanggal dalam katalog tidak selalu cukup untuk memastikan kronologi in-universe.</p><div class="lf-row"><select id="lf-order-mode" class="lf-input"><option value="release">Tahun rilis · terlama</option><option value="release-desc">Tahun rilis · terbaru</option><option value="title">Judul A–Z</option><option value="marvel-first">Marvel lalu DC</option><option value="dc-first">DC lalu Marvel</option><option value="universe-release">Per universe · tahun rilis</option></select><select id="lf-order-universe" class="lf-input"><option value="all">Semua universe</option><option value="m">Marvel</option><option value="d">DC</option></select></div><div id="lf-order-list" style="margin-top:10px"></div></div></div>';setTimeout(lfRenderOrder,0)}
  else if(tab==='wrapped'){
@@ -4744,7 +4756,7 @@ function renderFeature(tab){
   const formats=['film','serial','pendek'].map(g=>({g,n:s.done.filter(r=>r.g===g).length})).sort((a,b)=>b.n-a.n);
   const months={};(featureData.history||[]).forEach(h=>{const d=new Date(h.at);if(!isNaN(d))months[d.toLocaleDateString('id-ID',{month:'long',year:'numeric'})]=(months[d.toLocaleDateString('id-ID',{month:'long',year:'numeric'})]||0)+1});
   const peak=Object.entries(months).sort((a,b)=>b[1]-a[1])[0];
-  root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">YOUR PERSONAL RECAP</div><h3>Watchlist Wrapped</h3><p>Inilah rangkuman aktivitas menonton berdasarkan data yang tersimpan di browser ini.</p><div class="lf-grid"><div class="lf-stat"><b>'+s.done.length+'</b><span>Judul selesai</span></div><div class="lf-stat"><b>'+pct+'%</b><span>Progres katalog tersedia</span></div><div class="lf-stat"><b>'+s.m.length+'</b><span>Marvel selesai</span></div><div class="lf-stat"><b>'+s.d.length+'</b><span>DC selesai</span></div><div class="lf-stat"><b>'+featureData.favorites.length+'</b><span>Favorit tersimpan</span></div><div class="lf-stat"><b>'+Object.keys(featureData.collections||{}).length+'</b><span>Koleksi pribadi</span></div></div><div class="lf-progress" style="margin-top:13px"><i style="width:'+pct+'%"></i></div></div><div class="lf-panel"><div class="lf-kicker">YOUR HIGHLIGHTS</div><h3>Highlight tontonanmu</h3><div class="lf-item"><span>Format paling sering ditonton</span><strong>'+(formats[0].n?formats[0].g:'Belum ada')+'</strong></div><div class="lf-item"><span>Rating tertinggi</span><strong>'+(best?lfEsc(best.t)+' · '+Number(rated[0][1].rating)+'/10':'Belum ada rating')+'</strong></div><div class="lf-item"><span>Bulan paling aktif</span><strong>'+(peak?lfEsc(peak[0])+' · '+peak[1]+' judul':'Belum ada riwayat')+'</strong></div><div class="lf-item"><span>Total durasi yang diketahui</span><strong>'+lfFmt(s.minutes)+'</strong></div><p class="lf-muted">Catatan: statistik hanya menghitung judul dengan status selesai dan data yang tersedia. Durasi serial yang belum tercatat tidak diperkirakan.</p></div></div>';
+  root.innerHTML='<div class="local-feature"><div class="lf-panel"><div class="lf-kicker">YOUR PERSONAL RECAP</div><h3>Watchlist Wrapped</h3><p>Inilah rangkuman aktivitas menonton berdasarkan data yang tersimpan di akun cloud ini.</p><div class="lf-grid"><div class="lf-stat"><b>'+s.done.length+'</b><span>Judul selesai</span></div><div class="lf-stat"><b>'+pct+'%</b><span>Progres katalog tersedia</span></div><div class="lf-stat"><b>'+s.m.length+'</b><span>Marvel selesai</span></div><div class="lf-stat"><b>'+s.d.length+'</b><span>DC selesai</span></div><div class="lf-stat"><b>'+featureData.favorites.length+'</b><span>Favorit tersimpan</span></div><div class="lf-stat"><b>'+Object.keys(featureData.collections||{}).length+'</b><span>Koleksi pribadi</span></div></div><div class="lf-progress" style="margin-top:13px"><i style="width:'+pct+'%"></i></div></div><div class="lf-panel"><div class="lf-kicker">YOUR HIGHLIGHTS</div><h3>Highlight tontonanmu</h3><div class="lf-item"><span>Format paling sering ditonton</span><strong>'+(formats[0].n?formats[0].g:'Belum ada')+'</strong></div><div class="lf-item"><span>Rating tertinggi</span><strong>'+(best?lfEsc(best.t)+' · '+Number(rated[0][1].rating)+'/10':'Belum ada rating')+'</strong></div><div class="lf-item"><span>Bulan paling aktif</span><strong>'+(peak?lfEsc(peak[0])+' · '+peak[1]+' judul':'Belum ada riwayat')+'</strong></div><div class="lf-item"><span>Total durasi yang diketahui</span><strong>'+lfFmt(s.minutes)+'</strong></div><p class="lf-muted">Catatan: statistik hanya menghitung judul dengan status selesai dan data yang tersedia. Durasi serial yang belum tercatat tidak diperkirakan.</p></div></div>';
  }
 
  else if(tab==='draft'){
@@ -4785,8 +4797,8 @@ document.addEventListener('click',e=>{
  const spin=e.target.closest('#lf-spin');
  if(spin){const u=$('#lf-roulette-universe').value,g=$('#lf-roulette-format').value;const pool=R.filter(r=>!r.up&&!isOn(r)&&(u==='all'||r.u===u)&&(g==='all'||r.g===g));const box=$('#lf-roulette-result');if(!pool.length){box.innerHTML='<p>Tidak ada judul yang cocok. Coba universe atau format lain.</p>';return}const r=pool[Math.floor(Math.random()*pool.length)];box.innerHTML='<div class="lf-kicker">'+(r.u==='m'?'MARVEL':'DC')+' · '+r.y+'</div><div class="lf-result">'+lfEsc(r.t)+'</div><p>'+lfEsc(r.k)+' · '+lfEsc(r.r||'Durasi belum terverifikasi')+'</p><button class="lf-btn" type="button" data-open-title="'+r.i+'">Buka detail</button>';return}
  if(e.target.closest('#lf-build-plan')){const budget=Number($('#lf-budget').value),u=$('#lf-plan-universe').value;const pool=R.filter(r=>!r.up&&!isOn(r)&&lfRuntime(r)>0&&(u==='all'||r.u===u)).sort((a,b)=>a.y-b.y||a.t.localeCompare(b.t));let used=0,chosen=[];pool.forEach(r=>{if(used+lfRuntime(r)<=budget){chosen.push(r);used+=lfRuntime(r)}});$('#lf-plan-result').innerHTML='<div class="lf-kicker">YOUR MARATHON</div><h3>'+chosen.length+' judul · '+lfFmt(used)+'</h3><div class="lf-progress"><i style="width:'+Math.min(100,used/budget*100)+'%"></i></div>'+chosen.map((r,i)=>'<div class="lf-item"><span>'+(i+1)+'. '+lfEsc(r.t)+' <small class="lf-muted">('+r.y+')</small></span><span class="lf-chip">'+lfRuntime(r)+' mnt</span></div>').join('')+'<p class="lf-muted">Urutan tahun rilis. Ini perkiraan berdasarkan durasi yang tersedia; tidak memasukkan jeda, episode serial, atau judul tanpa durasi numerik.</p>';return}
- if(e.target.closest('#lf-save-collection')){const name=$('#lf-collection-name').value.trim();const ids=[...$('#lf-collection-items').selectedOptions].map(o=>o.value);if(!name||!ids.length){toast('Masukkan nama koleksi dan pilih minimal satu judul.');return}featureData.collections[name]=ids;saveFeatureData();renderFeature('collections');toast('Koleksi disimpan di perangkat ini.');return}
- const del=e.target.closest('[data-collection-delete]');if(del){delete featureData.collections[del.dataset.collectionDelete];saveFeatureData();renderFeature('collections');return}
+ if(e.target.closest('#lf-save-collection')){if(!requireCloudWrite())return;const name=$('#lf-collection-name').value.trim();const ids=[...$('#lf-collection-items').selectedOptions].map(o=>o.value);if(!name||!ids.length){toast('Masukkan nama koleksi dan pilih minimal satu judul.');return}featureData.collections[name]=ids;saveFeatureData();renderFeature('collections');toast('Koleksi disimpan ke akun cloud.');return}
+ const del=e.target.closest('[data-collection-delete]');if(del){if(!requireCloudWrite())return;delete featureData.collections[del.dataset.collectionDelete];saveFeatureData();renderFeature('collections');return}
  const open=e.target.closest('[data-collection-open]');if(open){const name=open.dataset.collectionOpen,ids=featureData.collections[name]||[];const view=$('#lf-collection-view');view.innerHTML='<h3>'+lfEsc(name)+'</h3>'+ids.map(id=>byKey[id]).filter(Boolean).map(r=>lfCard(r,r.y)).join('');return}
 
 
@@ -4852,24 +4864,13 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__md
 if(window.__DATA__&&window.__DATA__.length){boot(window.__DATA__);renderFeature('calendar');}
 else $('#list').innerHTML='<p class="empty">Data daftar tidak ditemukan.</p>';
 
-// Explicit bridge: Cloud Save runs in a separate IIFE and must not access
-// the app's private lexical variables directly.
-window.__mdwAppBridge = {
-  getProgress(){ return saved; },
-  getFeatures(){ return featureData; },
-  setState(progress, features){
-    saved = progress && typeof progress === 'object' ? progress : {};
-    featureData = features && typeof features === 'object'
-      ? features : {favorites:[],ratings:{},history:[],collections:{}};
-  },
-  render(){
-    renderList();
-    stats();
-    try {
-      const active=document.querySelector('[data-feature][aria-selected="true"]');
-      if(active) renderFeature(active.dataset.feature);
-    } catch(e) { console.warn('Feature refresh:', e); }
-  }
+// Explicit bridge for the separate Cloud Save module. Keep app state inside this IIFE.
+window.__mdwProgressBridge={
+  getSaved:()=>saved,
+  setSaved:value=>{saved=value&&typeof value==='object'?value:{}},
+  getFeatures:()=>featureData,
+  setFeatures:value=>{featureData=value&&typeof value==='object'?value:{favorites:[],ratings:{},history:[],collections:{}}},
+  render:()=>{renderList();stats();const active=document.querySelector('[data-feature][aria-selected="true"]');if(active)renderFeature(active.dataset.feature)}
 };
 })();
 </script>
@@ -4916,19 +4917,21 @@ const SUPABASE_URL='https://wluixryxxejfzcibrbih.supabase.co';
 const SUPABASE_KEY='sb_publishable_8Yx9cfYPZAaDFH55W6O_9w_Uwm1t3V6';
 const $=id=>document.getElementById(id);
 const wrap=$('cloud-auth'), status=$('ca-status');
-const app=window.__mdwAppBridge;
-if(!app) throw new Error('Jembatan aplikasi Cloud Save tidak tersedia.');
-let client=null,user=null,suppress=false,syncTimer=null,loadingUserId=null,requestId=0,loadedUserId=null;
-window.__mdwCloudUser=null;
+const app=window.__mdwProgressBridge;
+if(!app)throw new Error('Penghubung progres aplikasi tidak tersedia.');
+let client=null,user=null,suppress=false,syncTimer=null,loadingUserId=null,requestId=0,loadedUserId=null,loadPromise=null,writeQueue=Promise.resolve();
+window.__mdwCloudUser=null;window.__mdwCloudReadyUserId=null;
 const say=t=>{if(status)status.textContent=t};
 const emptyFeatures=()=>({favorites:[],ratings:{},history:[],collections:{}});
 const withTimeout=(promise,ms,label)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' melebihi '+Math.round(ms/1000)+' detik.')),ms)})]).finally(()=>clearTimeout(timer))};
 $('ca-open').addEventListener('click',()=>wrap.classList.toggle('open'));
 document.addEventListener('click',e=>{if(!wrap.contains(e.target))wrap.classList.remove('open')});
 function resetInMemory(){
-  app.setState({},emptyFeatures());
+  window.__mdwCloudReadyUserId=null;
+  app.setSaved({});
+  app.setFeatures(emptyFeatures());
   loadedUserId=null;
-  try{app.render()}catch(e){console.error('Render reset:',e)}
+  try{app.render()}catch(e){}
 }
 function updateAccountUI(){
   $('ca-logged-out').hidden=!!user;
@@ -4937,63 +4940,93 @@ function updateAccountUI(){
   $('ca-user-email').textContent=user?.email||'';
   window.__mdwCloudUser=user?{id:user.id,email:user.email}:null;
 }
-function currentPayload(){return {...app.getProgress(),__features:app.getFeatures()||emptyFeatures()}}
+function currentPayload(){return {...app.getSaved(),__features:app.getFeatures()||emptyFeatures()}}
 async function syncToCloud(){
   if(!client||!user||loadedUserId!==user.id||suppress)return false;
   const accountId=user.id,payload=currentPayload();
-  try{
-    const {error}=await withTimeout(client.from('watchlist_progress').upsert({user_id:accountId,progress:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'}),12000,'Penyimpanan cloud');
-    if(user?.id!==accountId)return false;
-    if(error){say('Gagal menyimpan progres: '+error.message);console.error('Cloud save error:',error);return false}
-    say('Tersinkron · progres tersimpan di akun ini.');return true;
-  }catch(e){if(user?.id===accountId)say('Gagal menyimpan progres: '+e.message);console.error('Cloud save:',e);return false}
+  const task=async()=>{
+    if(user?.id!==accountId||loadedUserId!==accountId)return false;
+    try{
+      const {error}=await withTimeout(client.from('watchlist_progress').upsert({user_id:accountId,progress:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'}),12000,'Penyimpanan cloud');
+      if(user?.id!==accountId)return false;
+      if(error){say('Gagal menyimpan progres: '+error.message);console.error('Cloud save error:',error);return false}
+      say('Tersinkron · progres tersimpan di akun ini.');return true;
+    }catch(e){if(user?.id===accountId)say('Gagal menyimpan progres: '+e.message);console.error('Cloud save:',e);return false}
+  };
+  const result=writeQueue.then(task,task);
+  writeQueue=result.then(()=>undefined,()=>undefined);
+  return result;
 }
 function scheduleSync(){if(!user||loadedUserId!==user.id||suppress)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncToCloud(),500)}
 async function loadAccountProgress(targetUser){
   if(!client||!targetUser)return;
   const accountId=targetUser.id;
-  if(loadingUserId===accountId)return;
-  loadingUserId=accountId;const thisRequest=++requestId;
+  if(loadingUserId===accountId&&loadPromise)return loadPromise;
+  const thisRequest=++requestId;
+  loadingUserId=accountId;
   say('Mengambil progres akun…');
-  try{
-    const result=await withTimeout(client.from('watchlist_progress').select('progress,updated_at').eq('user_id',accountId).maybeSingle(),12000,'Pengambilan progres');
-    if(thisRequest!==requestId||user?.id!==accountId)return;
-    if(result.error)throw result.error;
-    const row=result.data;
-    if(row&&row.progress&&typeof row.progress==='object'&&!Array.isArray(row.progress)){
+  const run=(async()=>{
+    try{
+      const result=await withTimeout(client.from('watchlist_progress').select('progress,updated_at').eq('user_id',accountId).maybeSingle(),12000,'Pengambilan progres');
+      if(thisRequest!==requestId||user?.id!==accountId)return;
+      if(result.error)throw result.error;
+      const row=result.data;
+      if(row===null){
+        app.setSaved({});app.setFeatures(emptyFeatures());
+        loadedUserId=accountId;window.__mdwCloudReadyUserId=accountId;
+        const ok=await syncToCloud();
+        if(thisRequest!==requestId||user?.id!==accountId)return;
+        app.render();say(ok?'Akun baru siap · progres dimulai dari 0.':'Akun baru: gagal membuat data awal di cloud.');
+        return;
+      }
+      if(!row.progress||typeof row.progress!=='object'||Array.isArray(row.progress)){
+        throw new Error('Format data progres di cloud tidak valid; data tidak ditimpa.');
+      }
       const remote={...row.progress};
-      const remoteFeatures=remote.__features&&typeof remote.__features==='object'?remote.__features:null;
+      const remoteFeatures=remote.__features&&typeof remote.__features==='object'&&!Array.isArray(remote.__features)?remote.__features:null;
       delete remote.__features;
-      suppress=true;
       const features={...emptyFeatures(),...(remoteFeatures||{})};
       features.favorites=Array.isArray(features.favorites)?features.favorites:[];
-      features.ratings=features.ratings&&typeof features.ratings==='object'?features.ratings:{};
+      features.ratings=features.ratings&&typeof features.ratings==='object'&&!Array.isArray(features.ratings)?features.ratings:{};
       features.history=Array.isArray(features.history)?features.history:[];
-      features.collections=features.collections&&typeof features.collections==='object'?features.collections:{};
-      app.setState(remote,features);
-      suppress=false;
-      loadedUserId=accountId;
-      app.render();
-      say('Progres akun berhasil dimuat dari cloud.');
-    }else{
-      // A new account gets a cloud row containing an empty state; no browser data is imported.
-      app.setState({},emptyFeatures());loadedUserId=accountId;
-      const ok=await syncToCloud();
+      features.collections=features.collections&&typeof features.collections==='object'&&!Array.isArray(features.collections)?features.collections:{};
       if(thisRequest!==requestId||user?.id!==accountId)return;
-      app.render();say(ok?'Akun baru siap · progres dimulai dari 0.':'Akun baru: gagal membuat data awal di cloud.');
+      suppress=true;
+      try{app.setSaved(remote);app.setFeatures(features)}finally{suppress=false}
+      loadedUserId=accountId;window.__mdwCloudReadyUserId=accountId;
+      app.render();say('Progres akun berhasil dimuat dari cloud.');
+    }catch(e){
+      if(thisRequest===requestId&&user?.id===accountId){loadedUserId=null;window.__mdwCloudReadyUserId=null;resetInMemory();say('Gagal memuat progres cloud: '+(e.message||'respons tidak valid')+'. Coba lagi.');}
+      console.error('Cloud load error:',e);
+    }finally{
+      if(thisRequest===requestId&&loadingUserId===accountId){loadingUserId=null;loadPromise=null}
     }
-  }catch(e){
-    if(thisRequest===requestId&&user?.id===accountId){loadedUserId=null;resetInMemory();say('Gagal memuat progres cloud: '+(e.message||'respons tidak valid')+'. Coba lagi.');}
-    console.error('Cloud load error:',e);
-  }finally{if(loadingUserId===accountId)loadingUserId=null}
+  })();
+  loadPromise=run;
+  return run;
 }
 async function activateSession(session){
   const next=session?.user||null;
-  if(!next){requestId++;user=null;window.__mdwCloudUser=null;clearTimeout(syncTimer);resetInMemory();updateAccountUI();say('Belum login · login untuk mulai menyimpan progres.');return}
-  // Auth events and getSession/sign-in handlers can report the same session
-  // almost simultaneously. Do not invalidate an in-flight load for that user.
-  if(user?.id===next.id&&(loadedUserId===next.id||loadingUserId===next.id))return;
-  requestId++;user=next;resetInMemory();updateAccountUI();await loadAccountProgress(next);
+  if(!next){
+    // Invalidate any in-flight request before clearing the active account.
+    if(user||loadingUserId||loadedUserId)requestId++;
+    user=null;loadingUserId=null;loadPromise=null;loadedUserId=null;window.__mdwCloudUser=null;window.__mdwCloudReadyUserId=null;
+    clearTimeout(syncTimer);resetInMemory();updateAccountUI();
+    say('Belum login · login untuk mulai menyimpan progres.');
+    return;
+  }
+  // Supabase can emit INITIAL_SESSION while getSession() is also resolving.
+  // Do not reset state or invalidate the first load for the same account.
+  if(user?.id===next.id){
+    updateAccountUI();
+    if(loadedUserId===next.id||loadingUserId===next.id)return;
+    await loadAccountProgress(next);
+    return;
+  }
+  // A different account must start from a clean in-memory state. Clearing the
+  // loading marker lets the new account load even if the old request is pending.
+  requestId++;loadingUserId=null;loadPromise=null;user=next;resetInMemory();updateAccountUI();
+  await loadAccountProgress(next);
 }
 async function init(){
   try{
@@ -5002,12 +5035,7 @@ async function init(){
     await withTimeout(ready,12000,'Memuat library Supabase');
     if(!window.supabase?.createClient)throw new Error('Library Supabase tidak tersedia.');
     client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    client.auth.onAuthStateChange((event,session)=>{
-      // getSession() below owns initial restoration; handling INITIAL_SESSION
-      // here as well can race with it and invalidate the first database load.
-      if(event==='INITIAL_SESSION')return;
-      setTimeout(()=>activateSession(session),0);
-    });
+    client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>activateSession(session),0)});
     const {data,error}=await withTimeout(client.auth.getSession(),10000,'Memeriksa sesi login');
     if(error)throw error;
     await activateSession(data.session);
@@ -5027,7 +5055,7 @@ $('ca-signup').addEventListener('click',async()=>{
 });
 $('ca-logout').addEventListener('click',async()=>{
   if(!client)return;const b=$('ca-logout');b.disabled=true;say('Menyimpan progres sebelum logout…');
-  try{await syncToCloud();const {error}=await client.auth.signOut();if(error)throw error;await activateSession(null)}catch(e){say('Logout gagal: '+(e.message||'kesalahan tidak diketahui'))}finally{b.disabled=false}
+  try{clearTimeout(syncTimer);await syncToCloud();await writeQueue;const {error}=await client.auth.signOut();if(error)throw error;await activateSession(null)}catch(e){say('Logout gagal: '+(e.message||'kesalahan tidak diketahui'))}finally{b.disabled=false}
 });
 window.addEventListener('mdw:progress-change',scheduleSync);
 // Guard against accidental legacy writes by older app code. Progress remains in memory only.
